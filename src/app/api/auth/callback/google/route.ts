@@ -1,7 +1,6 @@
 import { google, lucia } from "@/auth";
 import kyInstance from "@/lib/ky";
 import prisma from "@/lib/prisma";
-import streamServerClient from "@/lib/stream";
 import { slugify } from "@/lib/utils";
 import { OAuth2RequestError } from "arctic";
 import { generateIdFromEntropySize } from "lucia";
@@ -62,23 +61,15 @@ export async function GET(req: NextRequest) {
     }
 
     const userId = generateIdFromEntropySize(10);
-
     const username = slugify(googleUser.name) + "-" + userId.slice(0, 4);
 
-    await prisma.$transaction(async (tx) => {
-      await tx.user.create({
-        data: {
-          id: userId,
-          username,
-          displayName: googleUser.name,
-          googleId: googleUser.id,
-        },
-      });
-      await streamServerClient.upsertUser({
+    await prisma.user.create({
+      data: {
         id: userId,
         username,
-        name: username,
-      });
+        displayName: googleUser.name,
+        googleId: googleUser.id,
+      },
     });
 
     const session = await lucia.createSession(userId, {});
@@ -96,14 +87,10 @@ export async function GET(req: NextRequest) {
       },
     });
   } catch (error) {
-    console.error(error);
+    console.error("Auth callback error:", error);
     if (error instanceof OAuth2RequestError) {
-      return new Response(null, {
-        status: 400,
-      });
+      return new Response(null, { status: 400 });
     }
-    return new Response(null, {
-      status: 500,
-    });
+    return new Response(null, { status: 500 });
   }
 }
