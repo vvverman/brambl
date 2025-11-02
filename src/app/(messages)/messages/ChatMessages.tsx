@@ -34,10 +34,9 @@ export default function ChatMessages({ messages }: Props) {
               className={`flex ${isOwnMessage ? "justify-end" : "justify-start"}`}
             >
               <div
-                className="p-3 rounded-lg max-w-xs break-words"
+                className="p-3 rounded-lg max-w-xs break-words text-white"
                 style={{
-                  backgroundColor: isOwnMessage ? "#2107BE" : "var(--muted)",
-                  color: isOwnMessage ? "white" : "inherit",
+                  backgroundColor: isOwnMessage ? "#2107BE" : "#505050",
                 }}
               >
                 {!isOwnMessage && (
@@ -46,12 +45,7 @@ export default function ChatMessages({ messages }: Props) {
                   </div>
                 )}
                 <div className="text-sm">{msg.content}</div>
-                <div
-                  className="text-xs mt-1"
-                  style={{
-                    color: isOwnMessage ? "rgba(255,255,255,0.7)" : "var(--muted-foreground)",
-                  }}
-                >
+                <div className="text-xs mt-1 opacity-70">
                   {new Date(msg.createdAt).toLocaleTimeString()}
                 </div>
               </div>

@@ -146,10 +146,10 @@ export default function ChatChannel({ chatId }: { chatId: string | null }) {
               className={`flex ${msg.senderId === currentUserId ? "justify-end" : "justify-start"}`}
             >
               <div
-                className={`max-w-xs px-4 py-2 rounded-lg ${
+                className={`max-w-xs px-4 py-2 rounded-lg text-white ${
                   msg.senderId === currentUserId
-                    ? "bg-blue-600 text-white"
-                    : "text-gray-100"
+                    ? "bg-accent"
+                    : "bg-muted"
                 }`}
               >
                 <p>{msg.content}</p>
@@ -170,12 +170,12 @@ export default function ChatChannel({ chatId }: { chatId: string | null }) {
             value={newMessage}
             onChange={(e) => setNewMessage(e.target.value)}
             placeholder="Напишите сообщение..."
-            className="flex-1 bg-black text-white rounded-lg px-4 py-3 border border-borderstroke focus:outline-none focus:border-blue-500"
+            className="flex-1 bg-black text-white rounded-lg px-4 py-3 border border-borderstroke focus:outline-none focus:border-accent"
           />
           <button
             type="submit"
             disabled={!newMessage.trim()}
-            className="p-3 bg-blue-600 disabled:opacity-50 rounded-lg"
+            className="p-3 bg-accent disabled:opacity-50 rounded-lg text-white"
           >
             <Send size={20} />
           </button>
