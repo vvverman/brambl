@@ -35,7 +35,7 @@ export default async function MenuBar({ className }: MenuBarProps) {
       </div>
 
       {/* Publish Button */}
-      <Button className="w-full rounded-full bg-white text-black hover:bg-gray-200 sm:mb-5">
+      <Button className="w-full rounded-full text-white hover:opacity-90 sm:mb-5" style={{backgroundColor: "#2107BE"}}>
         <Pen className="mr-2 size-4" />
         <span className="hidden lg:inline">Опубликовать</span>
       </Button>
