@@ -1,7 +1,8 @@
 import { validateRequest } from "@/auth";
 import { Button } from "@/components/ui/button";
+import UserButton from "@/components/UserButton";
 import prisma from "@/lib/prisma";
-import { Bookmark, Home } from "lucide-react";
+import { Bookmark, Home, Pen } from "lucide-react";
 import Link from "next/link";
 import MessagesButton from "./MessagesButton";
 import NotificationsButton from "./NotificationsButton";
@@ -24,6 +25,22 @@ export default async function MenuBar({ className }: MenuBarProps) {
 
   return (
     <div className={className}>
+      {/* User Profile Section */}
+      <div className="mb-3 flex items-center gap-3 rounded-full bg-gray-900 p-2 sm:mb-5 sm:rounded-2xl sm:bg-transparent sm:p-0">
+        <UserButton />
+        <div className="hidden flex-col sm:flex">
+          <span className="font-bold">{user.displayName}</span>
+          <span className="text-sm text-gray-500">@{user.username}</span>
+        </div>
+      </div>
+
+      {/* Publish Button */}
+      <Button className="w-full rounded-full bg-white text-black hover:bg-gray-200 sm:mb-5">
+        <Pen className="mr-2 size-4" />
+        <span className="hidden lg:inline">Опубликовать</span>
+      </Button>
+
+      {/* Menu Items */}
       <Button
         variant="ghost"
         className="flex items-center justify-start gap-3"
