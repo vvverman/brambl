@@ -1,74 +1,56 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { useSocket } from "@/lib/useSocket";
+import { useState } from "react";
 import { Send } from "lucide-react";
 
-interface Message {
-  id: string;
-  text: string;
-  userId: string;
-  userName: string;
-  timestamp: Date;
-}
-
 export default function ChatChannel() {
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [inputValue, setInputValue] = useState("");
-  const [loading, setLoading] = useState(false);
+  const socket = useSocket();
+  const [messages, setMessages] = useState<any[]>([]);
+  const [input, setInput] = useState("");
 
-  const handleSendMessage = async () => {
-    if (!inputValue.trim()) return;
+  const handleSend = () => {
+    if (!input.trim() || !socket) return;
 
-    setLoading(true);
-    try {
-      const response = await fetch("/api/messages", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: inputValue }),
-      });
-      if (response.ok) {
-        setInputValue("");
-      }
-    } catch (error) {
-      console.error("Error sending message:", error);
-    } finally {
-      setLoading(false);
-    }
+    const msg = {
+      id: Date.now(),
+      text: input,
+      timestamp: new Date(),
+      sender: "current-user",
+    };
+
+    setMessages([...messages, msg]);
+    socket.emit("send_message", { chatId: "1", message: msg });
+    setInput("");
   };
 
-  useEffect(() => {
-    // TODO: Socket.io subscription
-  }, []);
-
   return (
-    <div className="flex h-full flex-col">
-      <div className="flex-1 overflow-y-auto p-4">
+    <div className="flex flex-col h-full">
+      <div className="flex-1 overflow-y-auto p-5 space-y-4">
         {messages.map((msg) => (
-          <div key={msg.id} className="mb-4">
-            <div className="text-sm font-semibold">{msg.userName}</div>
-            <div className="text-sm text-gray-300">{msg.text}</div>
+          <div key={msg.id} className="flex justify-end">
+            <div className="bg-blue-600 text-white rounded-lg px-4 py-2 max-w-xs">
+              {msg.text}
+            </div>
           </div>
         ))}
       </div>
 
-      <div className="border-t border-gray-700 p-4">
-        <div className="flex gap-2">
-          <Input
-            value={inputValue}
-            onChange={(e) => setInputValue(e.target.value)}
-            onKeyPress={(e) => e.key === "Enter" && handleSendMessage()}
-            placeholder="Напиши сообщение..."
-          />
-          <Button
-            onClick={handleSendMessage}
-            disabled={loading || !inputValue.trim()}
-            size="icon"
-          >
-            <Send className="size-4" />
-          </Button>
-        </div>
+      <div className="border-t border-gray-700 p-4 flex gap-3">
+        <input
+          type="text"
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyPress={(e) => e.key === "Enter" && handleSend()}
+          placeholder="Начни сообщение..."
+          className="flex-1 bg-gray-900 text-white rounded-lg px-4 py-2 border border-gray-700 focus:outline-none"
+        />
+        <button
+          onClick={handleSend}
+          className="bg-green-500 hover:bg-green-600 text-white rounded-full p-2"
+        >
+          <Send size={20} />
+        </button>
       </div>
     </div>
   );
