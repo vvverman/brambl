@@ -53,6 +53,7 @@ const config = {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
+        borderstroke: "#303336",
       },
       borderRadius: {
         lg: "var(--radius)",

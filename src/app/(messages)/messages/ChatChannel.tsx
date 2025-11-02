@@ -119,7 +119,7 @@ export default function ChatChannel({ chatId }: { chatId: string | null }) {
 
   return (
     <div className="flex flex-col h-full">
-      <div className="border-b border-gray-700 px-6 py-4 flex items-center justify-between">
+      <div className="border-b border-borderstroke px-6 py-4 flex items-center justify-between">
         <div>
           <p className="font-semibold">Чат</p>
           <p className="text-sm text-gray-400">Активен</p>
@@ -163,14 +163,14 @@ export default function ChatChannel({ chatId }: { chatId: string | null }) {
         <div ref={messagesEndRef} />
       </div>
 
-      <div className="border-t border-gray-700 p-4">
+      <div className="border-t border-borderstroke p-4">
         <form onSubmit={handleSendMessage} className="flex gap-3">
           <input
             type="text"
             value={newMessage}
             onChange={(e) => setNewMessage(e.target.value)}
             placeholder="Напишите сообщение..."
-            className="flex-1 bg-black text-white rounded-lg px-4 py-3 border border-gray-700 focus:outline-none focus:border-blue-500"
+            className="flex-1 bg-black text-white rounded-lg px-4 py-3 border border-borderstroke focus:outline-none focus:border-blue-500"
           />
           <button
             type="submit"

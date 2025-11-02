@@ -26,7 +26,7 @@ export default function Post({ post }: PostProps) {
   const [showComments, setShowComments] = useState(false);
 
   return (
-    <article className="group/post space-y-3 rounded-2xl bg-transparent p-5 shadow-sm">
+    <article className="group/post space-y-3 bg-transparent p-5 border-b border-borderstroke">
       <div className="flex justify-between gap-3">
         <div className="flex flex-wrap gap-3">
           <UserTooltip user={post.user}>
@@ -65,8 +65,7 @@ export default function Post({ post }: PostProps) {
       {!!post.attachments.length && (
         <MediaPreviews attachments={post.attachments} />
       )}
-      <hr className="text-muted-foreground" />
-      <div className="flex justify-between gap-5">
+      <div className="flex justify-between gap-5 pt-3">
         <div className="flex items-center gap-5">
           <LikeButton
             postId={post.id}
@@ -125,7 +124,7 @@ function MediaPreview({ media }: MediaPreviewProps) {
         alt="Attachment"
         width={500}
         height={500}
-        className="mx-auto size-fit max-h-[30rem] rounded-2xl"
+        className="mx-auto size-fit max-h-[30rem]"
       />
     );
   }
@@ -136,7 +135,7 @@ function MediaPreview({ media }: MediaPreviewProps) {
         <video
           src={media.url}
           controls
-          className="mx-auto size-fit max-h-[30rem] rounded-2xl"
+          className="mx-auto size-fit max-h-[30rem]"
         />
       </div>
     );

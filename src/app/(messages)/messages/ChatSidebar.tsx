@@ -118,13 +118,13 @@ export default function ChatSidebar({ onSelectChat }: { onSelectChat: (id: strin
       </div>
 
       {searchOpen && (
-        <div className="space-y-2 p-3 border border-gray-700 rounded-lg">
+        <div className="space-y-2 p-3 border border-borderstroke rounded-lg">
           <input
             type="text"
             placeholder="Поиск..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-black border border-gray-700 rounded px-3 py-2 text-white focus:outline-none focus:border-blue-500"
+            className="w-full bg-black border border-borderstroke rounded px-3 py-2 text-white focus:outline-none focus:border-blue-500"
           />
           {searchResults.length > 0 && (
             <div className="space-y-2 max-h-48 overflow-y-auto">

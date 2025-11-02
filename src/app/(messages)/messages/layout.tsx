@@ -22,7 +22,7 @@ export default async function MessagesLayout({
             {children}
           </div>
         </div>
-        <MenuBar className="sticky bottom-0 flex w-full justify-center gap-5 border-t border-gray-700 bg-transparent p-3 sm:hidden" />
+        <MenuBar className="sticky bottom-0 flex w-full justify-center gap-5 border-t border-borderstroke bg-transparent p-3 sm:hidden" />
       </div>
     </SessionProvider>
   );
