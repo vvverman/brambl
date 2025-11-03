@@ -86,18 +86,26 @@ export default function ChatSidebar({ onSelectChat }: { onSelectChat: (id: strin
 
   const handleCreateChat = async (userId: string) => {
     try {
+      console.log("Creating chat with userId:", userId);
       const res = await fetch("/api/messages/create-chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ participantId: userId }),
       });
-
+      console.log("Response status:", res.status);
       if (res.ok) {
         const newChat = await res.json();
-        setChats((prev) => [newChat, ...prev]);
+        console.log("New chat created:", newChat);
+        setChats((prev) => {
+        const filtered = prev.filter((chat) => chat.id !== newChat.id);
+        return [newChat, ...filtered];
+      });
         handleSelect(newChat.id);
         setSearchOpen(false);
         setSearchQuery("");
+      } else {
+        const error = await res.text();
+        console.error("Failed to create chat:", res.status, error);
       }
     } catch (error) {
       console.error("Failed to create chat:", error);

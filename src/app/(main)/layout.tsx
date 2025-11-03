@@ -1,5 +1,6 @@
 import { validateRequest } from "@/auth";
 import { redirect } from "next/navigation";
+import TrendsSidebar from "@/components/TrendsSidebar";
 import MenuBar from "./MenuBar";
 import SessionProvider from "./SessionProvider";
 
@@ -22,9 +23,7 @@ export default async function Layout({
             {children}
           </div>
 
-          <div className="sticky top-0 hidden h-screen w-80 flex-none space-y-5 p-5 lg:block overflow-y-auto border border-borderstroke rounded-2xl m-5">
-            <h2 className="text-xl font-bold">Who to follow</h2>
-          </div>
+          <TrendsSidebar />
         </div>
 
         <MenuBar className="sticky bottom-0 flex w-full justify-center gap-5 border-t border-borderstroke bg-transparent p-3 sm:hidden" />
