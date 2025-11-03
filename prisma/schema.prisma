@@ -10,27 +10,28 @@ datasource db {
 }
 
 model User {
-  id                    String         @id
-  username              String         @unique
+  id                    String               @id
+  username              String               @unique
   displayName           String
-  email                 String?        @unique
+  email                 String?              @unique
   passwordHash          String?
-  googleId              String?        @unique
+  googleId              String?              @unique
   avatarUrl             String?
   bio                   String?
   sessions              Session[]
   posts                 Post[]
-  following             Follow[]       @relation("Following")
-  followers             Follow[]       @relation("Followers")
+  following             Follow[]             @relation("Following")
+  followers             Follow[]             @relation("Followers")
   conversations         ConversationToUser[]
   likes                 Like[]
   bookmarks             Bookmark[]
   comments              Comment[]
   messages              Message[]
-  receivedNotifications Notification[] @relation("Recipient")
-  issuedNotifications   Notification[] @relation("Issuer")
+  receivedNotifications Notification[]       @relation("Recipient")
+  issuedNotifications   Notification[]       @relation("Issuer")
 
-  createdAt DateTime @default(now())
+  createdAt     DateTime        @default(now())
+  GlobalMessage GlobalMessage[]
 
   @@map("users")
 }
@@ -46,9 +47,9 @@ model Session {
 
 model Follow {
   followerId  String
-  follower    User   @relation("Following", fields: [followerId], references: [id], onDelete: Cascade)
+  follower    User         @relation("Following", fields: [followerId], references: [id], onDelete: Cascade)
   followingId String
-  following   User   @relation("Followers", fields: [followingId], references: [id], onDelete: Cascade)
+  following   User         @relation("Followers", fields: [followingId], references: [id], onDelete: Cascade)
   status      FollowStatus @default(PENDING)
 
   @@unique([followerId, followingId])
@@ -61,10 +62,10 @@ enum FollowStatus {
 }
 
 model Conversation {
-  id        String   @id @default(cuid())
+  id        String               @id @default(cuid())
   name      String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @default(now()) @updatedAt
+  createdAt DateTime             @default(now())
+  updatedAt DateTime             @default(now()) @updatedAt
   users     ConversationToUser[]
   messages  Message[]
 
@@ -82,12 +83,12 @@ model ConversationToUser {
 }
 
 model Message {
-  id             String      @id @default(cuid())
+  id             String       @id @default(cuid())
   content        String
-  createdAt      DateTime    @default(now())
-  updatedAt      DateTime    @default(now()) @updatedAt
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @default(now()) @updatedAt
   senderId       String
-  sender         User        @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  sender         User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
   conversationId String
   conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
 
@@ -183,4 +184,14 @@ enum NotificationType {
   LIKE
   FOLLOW
   COMMENT
+}
+
+model GlobalMessage {
+  id        String   @id @default(cuid())
+  content   String
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@map("global_messages")
 }
