@@ -1,64 +1,64 @@
 "use client";
 
-import useFollowerInfo from "@/hooks/useFollowerInfo";
-import kyInstance from "@/lib/ky";
-import { FollowerInfo } from "@/lib/types";
-import { QueryKey, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState, useEffect } from "react";
 import { Button } from "./ui/button";
 import { useToast } from "./ui/use-toast";
+import kyInstance from "@/lib/ky";
 
 interface FollowButtonProps {
   userId: string;
-  initialState: FollowerInfo;
+  isFollowedByUser: boolean;
 }
 
 export default function FollowButton({
   userId,
-  initialState,
+  isFollowedByUser,
 }: FollowButtonProps) {
   const { toast } = useToast();
+  const [isFollowed, setIsFollowed] = useState(isFollowedByUser);
+  const [isLoading, setIsLoading] = useState(false);
 
-  const queryClient = useQueryClient();
+  // Poll follow status каждые 2 секунды
+  useEffect(() => {
+    const interval = setInterval(async () => {
+      try {
+        const res = await kyInstance.get(`/api/users/${userId}/followers`);
+        const data = await res.json();
+        setIsFollowed(data.isFollowedByUser);
+      } catch (error) {
+        console.error("Poll error:", error);
+      }
+    }, 2000);
 
-  const { data } = useFollowerInfo(userId, initialState);
+    return () => clearInterval(interval);
+  }, [userId]);
 
-  const queryKey: QueryKey = ["follower-info", userId];
-
-  const { mutate } = useMutation({
-    mutationFn: () =>
-      data.isFollowedByUser
-        ? kyInstance.delete(`/api/users/${userId}/followers`)
-        : kyInstance.post(`/api/users/${userId}/followers`),
-    onMutate: async () => {
-      await queryClient.cancelQueries({ queryKey });
-
-      const previousState = queryClient.getQueryData<FollowerInfo>(queryKey);
-
-      queryClient.setQueryData<FollowerInfo>(queryKey, () => ({
-        followers:
-          (previousState?.followers || 0) +
-          (previousState?.isFollowedByUser ? -1 : 1),
-        isFollowedByUser: !previousState?.isFollowedByUser,
-      }));
-
-      return { previousState };
-    },
-    onError(error, variables, context) {
-      queryClient.setQueryData(queryKey, context?.previousState);
+  const handleToggle = async () => {
+    setIsLoading(true);
+    try {
+      if (isFollowed) {
+        await kyInstance.delete(`/api/users/${userId}/followers`);
+        setIsFollowed(false);
+      } else {
+        await kyInstance.post(`/api/users/${userId}/followers`);
+        setIsFollowed(true);
+      }
+    } catch (error) {
+      toast({ variant: "destructive", description: "Error" });
       console.error(error);
-      toast({
-        variant: "destructive",
-        description: "Something went wrong. Please try again.",
-      });
-    },
-  });
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
     <Button
-      variant={data.isFollowedByUser ? "secondary" : "default"}
-      onClick={() => mutate()}
+      onClick={handleToggle}
+      disabled={isLoading}
+      variant={isFollowed ? "secondary" : "default"}
+      size="sm"
     >
-      {data.isFollowedByUser ? "Unfollow" : "Follow"}
+      {isLoading ? "..." : isFollowed ? "Following" : "Follow"}
     </Button>
   );
 }

@@ -1,6 +1,6 @@
 import { validateRequest } from "@/auth";
 import prisma from "@/lib/prisma";
-import { getUserDataSelect } from "@/lib/types";
+import { revalidatePath } from "next/cache";
 
 export async function GET(
   req: Request,
@@ -14,18 +14,23 @@ export async function GET(
       return Response.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const followers = await prisma.user.findMany({
-      where: {
-        followers: {
-          some: {
-            followerId: userId,
-          },
-        },
-      },
-      select: getUserDataSelect(loggedInUser.id),
+    const followerCount = await prisma.follow.count({
+      where: { followingId: userId },
     });
 
-    return Response.json(followers);
+    const isFollowedByUser = await prisma.follow.findUnique({
+      where: {
+        followerId_followingId: {
+          followerId: loggedInUser.id,
+          followingId: userId,
+        },
+      },
+    });
+
+    return Response.json({
+      followers: followerCount,
+      isFollowedByUser: !!isFollowedByUser,
+    });
   } catch (error) {
     console.error(error);
     return Response.json({ error: "Internal server error" }, { status: 500 });
@@ -48,12 +53,22 @@ export async function POST(
       return Response.json({ error: "Cannot follow yourself" }, { status: 400 });
     }
 
-    await prisma.follow.create({
-      data: {
+    await prisma.follow.upsert({
+      where: {
+        followerId_followingId: {
+          followerId: loggedInUser.id,
+          followingId: userId,
+        },
+      },
+      update: {},
+      create: {
         followerId: loggedInUser.id,
         followingId: userId,
       },
     });
+
+    // Перезагружаем данные на главной странице
+    revalidatePath("/");
 
     return Response.json({ success: true });
   } catch (error) {
@@ -82,6 +97,9 @@ export async function DELETE(
         },
       },
     });
+
+    // Перезагружаем данные на главной странице
+    revalidatePath("/");
 
     return Response.json({ success: true });
   } catch (error) {

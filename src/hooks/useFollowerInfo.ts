@@ -11,7 +11,8 @@ export default function useFollowerInfo(
     queryFn: () =>
       kyInstance.get(`/api/users/${userId}/followers`).json<FollowerInfo>(),
     initialData: initialState,
-    staleTime: Infinity,
+    staleTime: 0,
+    refetchInterval: 2000, // обновляем каждые 5 секунд
   });
 
   return query;
