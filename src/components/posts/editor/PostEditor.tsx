@@ -12,7 +12,7 @@ import { useSubmitPostMutation } from "./mutations";
 import "./styles.css";
 import useMediaUpload from "./useMediaUpload";
 
-export default function PostEditor() {
+export default function PostEditor({ onSuccess }: { onSuccess?: () => void } = {}) {
   const { user } = useSession();
   const mutation = useSubmitPostMutation();
   const {
@@ -48,6 +48,7 @@ export default function PostEditor() {
       {
         onSuccess: () => {
           editor?.commands.clearContent();
+          onSuccess?.();
         },
       },
     );
