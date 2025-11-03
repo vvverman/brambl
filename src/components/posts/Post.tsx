@@ -7,7 +7,6 @@ import { Media } from "@prisma/client";
 import { MessageSquare } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
 import Comments from "../comments/Comments";
 import Linkify from "../Linkify";
 import UserAvatar from "../UserAvatar";
@@ -23,10 +22,9 @@ interface PostProps {
 export default function Post({ post }: PostProps) {
   const { user } = useSession();
 
-  const [showComments, setShowComments] = useState(false);
-
   return (
     <article className="group/post space-y-3 bg-transparent p-5 border-b border-borderstroke">
+      {/* Header */}
       <div className="flex justify-between gap-3">
         <div className="flex flex-wrap gap-3">
           <UserTooltip user={post.user}>
@@ -59,12 +57,18 @@ export default function Post({ post }: PostProps) {
           />
         )}
       </div>
-      <Linkify>
-        <div className="whitespace-pre-line break-words">{post.content}</div>
-      </Linkify>
+
+      {/* Media */}
       {!!post.attachments.length && (
         <MediaPreviews attachments={post.attachments} />
       )}
+
+      {/* Content */}
+      <Linkify>
+        <div className="whitespace-pre-line break-words">{post.content}</div>
+      </Linkify>
+
+      {/* Actions */}
       <div className="flex justify-between gap-5 pt-3">
         <div className="flex items-center gap-5">
           <LikeButton
@@ -74,10 +78,13 @@ export default function Post({ post }: PostProps) {
               isLikedByUser: post.likes.some((like) => like.userId === user.id),
             }}
           />
-          <CommentButton
-            post={post}
-            onClick={() => setShowComments(!showComments)}
-          />
+          <div className="flex items-center gap-2">
+            <MessageSquare className="size-5" />
+            <span className="text-sm font-medium tabular-nums">
+              {post._count.comments}{" "}
+              <span className="hidden sm:inline">comments</span>
+            </span>
+          </div>
         </div>
         <BookmarkButton
           postId={post.id}
@@ -88,7 +95,11 @@ export default function Post({ post }: PostProps) {
           }}
         />
       </div>
-      {showComments && <Comments post={post} />}
+
+      {/* Comments Section */}
+      <div className="border-t border-borderstroke pt-3">
+        <Comments post={post} />
+      </div>
     </article>
   );
 }
@@ -142,21 +153,4 @@ function MediaPreview({ media }: MediaPreviewProps) {
   }
 
   return <p className="text-destructive">Unsupported media type</p>;
-}
-
-interface CommentButtonProps {
-  post: PostData;
-  onClick: () => void;
-}
-
-function CommentButton({ post, onClick }: CommentButtonProps) {
-  return (
-    <button onClick={onClick} className="flex items-center gap-2">
-      <MessageSquare className="size-5" />
-      <span className="text-sm font-medium tabular-nums">
-        {post._count.comments}{" "}
-        <span className="hidden sm:inline">comments</span>
-      </span>
-    </button>
-  );
 }

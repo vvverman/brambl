@@ -1,3 +1,5 @@
+"use client";
+
 import kyInstance from "@/lib/ky";
 import { CommentsPage, PostData } from "@/lib/types";
 import { useInfiniteQuery } from "@tanstack/react-query";
@@ -29,35 +31,45 @@ export default function Comments({ post }: CommentsProps) {
       }),
     });
 
-  const comments = data?.pages.flatMap((page) => page.comments) || [];
+  const comments = data?.pages.flatMap((page) => page.comments) ?? [];
 
   return (
     <div className="space-y-3">
-      <CommentInput post={post} />
-      {hasNextPage && (
-        <Button
-          variant="link"
-          className="mx-auto block"
-          disabled={isFetching}
-          onClick={() => fetchNextPage()}
-        >
-          Load previous comments
-        </Button>
-      )}
-      {status === "pending" && <Loader2 className="mx-auto animate-spin" />}
-      {status === "success" && !comments.length && (
-        <p className="text-center text-muted-foreground">No comments yet.</p>
+      {/* Comments list */}
+      {status === "pending" && (
+        <div className="flex justify-center">
+          <Loader2 className="animate-spin" />
+        </div>
       )}
       {status === "error" && (
         <p className="text-center text-destructive">
           An error occurred while loading comments.
         </p>
       )}
-      <div className="divide-y">
-        {comments.map((comment) => (
-          <Comment key={comment.id} comment={comment} />
-        ))}
-      </div>
+      {comments.length > 0 && (
+        <div className="divide-y">
+          {comments.filter(Boolean).map((comment) => (
+            <Comment key={comment.id} comment={comment} />
+          ))}
+        </div>
+      )}
+      {hasNextPage && (
+        <Button
+          variant="link"
+          className="mx-auto block"
+          onClick={() => fetchNextPage()}
+          disabled={isFetching}
+        >
+          {isFetching ? (
+            <Loader2 className="animate-spin" />
+          ) : (
+            "Load previous comments"
+          )}
+        </Button>
+      )}
+
+      {/* Comment input */}
+      <CommentInput post={post} />
     </div>
   );
 }

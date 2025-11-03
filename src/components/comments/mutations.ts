@@ -25,7 +25,7 @@ export function useSubmitCommentMutation(postId: string) {
         (oldData) => {
           const firstPage = oldData?.pages[0];
 
-          if (firstPage) {
+          if (firstPage && Array.isArray(firstPage.comments)) {
             return {
               pageParams: oldData.pageParams,
               pages: [
@@ -84,7 +84,9 @@ export function useDeleteCommentMutation() {
             pageParams: oldData.pageParams,
             pages: oldData.pages.map((page) => ({
               previousCursor: page.previousCursor,
-              comments: page.comments.filter((c) => c.id !== deletedComment.id),
+              comments: Array.isArray(page.comments) 
+                ? page.comments.filter((c) => c.id !== deletedComment.id)
+                : [],
             })),
           };
         },

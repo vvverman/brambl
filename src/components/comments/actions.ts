@@ -12,36 +12,41 @@ export async function submitComment({
   post: PostData;
   content: string;
 }) {
-  const { user } = await validateRequest();
+  try {
+    const { user } = await validateRequest();
 
-  if (!user) throw new Error("Unauthorized");
+    if (!user) throw new Error("Unauthorized");
 
-  const { content: contentValidated } = createCommentSchema.parse({ content });
+    const { content: contentValidated } = createCommentSchema.parse({ content });
 
-  const [newComment] = await prisma.$transaction([
-    prisma.comment.create({
-      data: {
-        content: contentValidated,
-        postId: post.id,
-        userId: user.id,
-      },
-      include: getCommentDataInclude(user.id),
-    }),
-    ...(post.user.id !== user.id
-      ? [
-          prisma.notification.create({
-            data: {
-              issuerId: user.id,
-              recipientId: post.user.id,
-              postId: post.id,
-              type: "COMMENT",
-            },
-          }),
-        ]
-      : []),
-  ]);
+    const [newComment] = await prisma.$transaction([
+      prisma.comment.create({
+        data: {
+          content: contentValidated,
+          postId: post.id,
+          userId: user.id,
+        },
+        include: getCommentDataInclude(user.id),
+      }),
+      ...(post.user.id !== user.id
+        ? [
+            prisma.notification.create({
+              data: {
+                issuerId: user.id,
+                recipientId: post.user.id,
+                postId: post.id,
+                type: "COMMENT",
+              },
+            }),
+          ]
+        : []),
+    ]);
 
-  return newComment;
+    return newComment;
+  } catch (error) {
+    console.error("submitComment error:", error);
+    throw error;
+  }
 }
 
 export async function deleteComment(id: string) {

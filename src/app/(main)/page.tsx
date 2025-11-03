@@ -1,4 +1,3 @@
-import PostEditor from "@/components/posts/editor/PostEditor";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import FollowingFeed from "./FollowingFeed";
 import ForYouFeed from "./ForYouFeed";
@@ -6,7 +5,6 @@ import ForYouFeed from "./ForYouFeed";
 export default function Home() {
   return (
     <main className="w-full min-w-0 space-y-5">
-      <PostEditor />
       <Tabs defaultValue="for-you">
         <TabsList>
           <TabsTrigger value="for-you">For you</TabsTrigger>
