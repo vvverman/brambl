@@ -100,51 +100,13 @@ export default async function Page({ params }: PageProps) {
           {/* Right - Comments section */}
           {/* Right - Comments section */}
           <div className="flex flex-1 flex-col">
-            {/* Post info */}
-            <div className="border-b border-borderstroke p-5">
-              <div className="flex items-center gap-3">
-                <UserTooltip user={post.user}>
-                  <Link href={`/users/${post.user.username}`}>
-                    <UserAvatar avatarUrl={post.user.avatarUrl} size={25} />
-                  </Link>
-                </UserTooltip>
-                <div>
-                  <UserTooltip user={post.user}>
-                    <Link
-                      href={`/users/${post.user.username}`}
-                      className="block font-medium hover:underline"
-                    >
-                      {post.user.displayName}
-                    </Link>
-                  </UserTooltip>
-                  <p className="text-sm text-muted-foreground">
-                    @{post.user.username}
-                  </p>
-                </div>
-              </div>
-            </div>
-
             {/* Content */}
             <div className="flex-1 overflow-y-auto p-5 border-b border-borderstroke">
-              <Linkify>
-                <div className="whitespace-pre-line break-words">{post.content}</div>
-              </Linkify>
-
-
-              {/* Stats */}
-              <div className="flex gap-5 border-b border-borderstroke py-3 text-sm text-muted-foreground">
-                <div>
-                  <span className="font-bold text-foreground">{post._count.likes}</span> нравится
-                </div>
-                <div>
-                  <span className="font-bold text-foreground">{post._count.comments}</span> комментариев
-                </div>
-              </div>
 
               {/* All comments */}
               <div className="mt-5 space-y-3">
                 <Suspense fallback={<Loader2 className="animate-spin" />}>
-                  <Comments post={post} fullView showPostAsFirstItem />
+                  <Comments post={post} fullView />
                 </Suspense>
               </div>
             </div>
