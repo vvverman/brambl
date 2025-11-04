@@ -7,6 +7,9 @@ import { Media } from "@prisma/client";
 import { MessageSquare } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRef, useState, useEffect, useCallback } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import useEmblaCarousel from "embla-carousel-react";
 import Comments from "../comments/Comments";
 import Linkify from "../Linkify";
 import UserAvatar from "../UserAvatar";
@@ -114,137 +117,118 @@ interface MediaPreviewsProps {
   attachments: Media[];
 }
 
-import { useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-
 function MediaPreviews({ attachments }: MediaPreviewsProps) {
-  const [currentIndex, setCurrentIndex] = useState(0);
-  
   if (attachments.length === 0) return null;
-  
+
   if (attachments.length === 1) {
     return (
-      <div className="w-full rounded-lg overflow-hidden">
+      <div className="relative w-full h-64 md:h-80 rounded-lg overflow-hidden bg-black">
         <MediaPreview media={attachments[0]} />
       </div>
     );
   }
 
-  const currentMedia = attachments[currentIndex];
-  const total = attachments.length;
+  const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true, align: 'start' });
+  const [selectedIndex, setSelectedIndex] = useState(0);
 
-  const nextMedia = () => {
-    setCurrentIndex((prev) => (prev + 1) % total);
-  };
+  useEffect(() => {
+    if (!emblaApi) return;
 
-  const prevMedia = () => {
-    setCurrentIndex((prev) => (prev - 1 + total) % total);
-  };
+    const onSelect = () => setSelectedIndex(emblaApi.selectedScrollSnap());
+    emblaApi.on('select', onSelect);
+    onSelect();
+
+    return () => emblaApi.off('select', onSelect);
+  }, [emblaApi]);
+
+  const scrollPrev = useCallback(() => emblaApi && emblaApi.scrollPrev(), [emblaApi]);
+  const scrollNext = useCallback(() => emblaApi && emblaApi.scrollNext(), [emblaApi]);
+  const scrollTo = useCallback((index: number) => emblaApi && emblaApi.scrollTo(index), [emblaApi]);
 
   return (
-    <div className="relative w-full rounded-lg overflow-hidden aspect-video">
-      <div className="relative w-full h-full">
-        <MediaPreview media={currentMedia} />
-        <div className="absolute inset-0 flex items-center justify-between p-4 pointer-events-none">
-          <button
-            onClick={prevMedia}
-            className="pointer-events-auto bg-black/50 hover:bg-black/70 rounded-full p-2 text-white transition-colors"
-          >
-            <ChevronLeft className="size-6" />
-          </button>
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-black/50 text-white px-3 py-1 rounded-full text-sm font-medium">
-            {currentIndex + 1} из {total}
-          </div>
-          <button
-            onClick={nextMedia}
-            className="pointer-events-auto bg-black/50 hover:bg-black/70 rounded-full p-2 text-white transition-colors"
-          >
-            <ChevronRight className="size-6" />
-          </button>
+    <div className="relative w-full rounded-lg overflow-hidden bg-black h-64 md:h-80">
+      <div className="overflow-hidden h-full" ref={emblaRef}>
+        <div className="flex h-full">
+          {attachments.map((media, index) => (
+            <div key={index} className="flex-[0_0_100%] min-w-0 h-full">
+              <MediaPreview media={media} />
+            </div>
+          ))}
         </div>
+      </div>
+
+      {/* Navigation Arrows */}
+      <button
+        onClick={scrollPrev}
+        className="absolute left-2 top-1/2 -translate-y-1/2 z-10 bg-black/50 hover:bg-black/70 rounded-full p-2 text-white transition-colors"
+      >
+        <ChevronLeft className="size-6" />
+      </button>
+      <button
+        onClick={scrollNext}
+        className="absolute right-2 top-1/2 -translate-y-1/2 z-10 bg-black/50 hover:bg-black/70 rounded-full p-2 text-white transition-colors"
+      >
+        <ChevronRight className="size-6" />
+      </button>
+
+      {/* Pagination Dots */}
+      {attachments.length > 1 && (
+        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-2 z-10">
+          {attachments.map((_, index) => (
+            <button
+              key={index}
+              onClick={() => scrollTo(index)}
+              className={cn(
+                "w-2 h-2 rounded-full transition-colors",
+                index === selectedIndex ? "bg-white" : "bg-white/50 hover:bg-white"
+              )}
+            />
+          ))}
+        </div>
+      )}
+
+      {/* Counter */}
+      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-10">
+        <span className="bg-black/50 text-white px-3 py-1 rounded-full text-sm">
+          {selectedIndex + 1} / {attachments.length}
+        </span>
       </div>
     </div>
   );
 }
-
 
 interface MediaPreviewProps {
   media: Media;
 }
 
 function MediaPreview({ media }: MediaPreviewProps) {
-function MediaPreviews({ attachments }: MediaPreviewsProps) {
-  const [currentIndex, setCurrentIndex] = useState(0);
-  
-  if (attachments.length === 0) return null;
-  
-  if (attachments.length === 1) {
-    return (
-      <div className="w-full rounded-lg overflow-hidden">
-        <MediaPreview media={attachments[0]} />
-      </div>
-    );
-  }
-
-  const currentMedia = attachments[currentIndex];
-  const total = attachments.length;
-
-  const nextMedia = () => {
-    setCurrentIndex((prev) => (prev + 1) % total);
-  };
-
-  const prevMedia = () => {
-    setCurrentIndex((prev) => (prev - 1 + total) % total);
-  };
-
-  return (
-    <div className="relative w-full rounded-lg overflow-hidden aspect-video">
-      <div className="relative w-full h-full">
-        <MediaPreview media={currentMedia} />
-        <div className="absolute inset-0 flex items-center justify-between p-4 pointer-events-none">
-          <button
-            onClick={prevMedia}
-            className="pointer-events-auto bg-black/50 hover:bg-black/70 rounded-full p-2 text-white transition-colors"
-          >
-            <ChevronLeft className="size-6" />
-          </button>
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-black/50 text-white px-3 py-1 rounded-full text-sm font-medium">
-            {currentIndex + 1} из {total}
-          </div>
-          <button
-            onClick={nextMedia}
-            className="pointer-events-auto bg-black/50 hover:bg-black/70 rounded-full p-2 text-white transition-colors"
-          >
-            <ChevronRight className="size-6" />
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
   if (media.type === "IMAGE") {
     return (
-      <Image
-        src={media.url}
-        alt="Attachment"
-        width={500}
-        height={500}
-        className="mx-auto size-fit max-h-[30rem] rounded"
-      />
-    );
-  }
-
-  if (media.type === "VIDEO") {
-    return (
-      <div>
-        <video
+      <div className="relative w-full h-full">
+        <Image
           src={media.url}
-          controls
-          className="mx-auto size-fit max-h-[30rem] rounded"
+          alt="Attachment"
+          fill
+          className="object-cover"
+          sizes="(max-width: 768px) 100vw, 500px"
         />
       </div>
     );
   }
 
-  return <p className="text-destructive">Unsupported media type</p>;
+  if (media.type === "VIDEO") {
+    return (
+      <video
+        src={media.url}
+        controls
+        className="w-full h-full object-cover rounded"
+      />
+    );
+  }
+
+  return (
+    <div className="w-full h-full flex items-center justify-center bg-muted text-destructive p-4">
+      Unsupported media type
+    </div>
+  );
 }
