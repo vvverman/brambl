@@ -114,26 +114,114 @@ interface MediaPreviewsProps {
   attachments: Media[];
 }
 
+import { useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+
 function MediaPreviews({ attachments }: MediaPreviewsProps) {
+  const [currentIndex, setCurrentIndex] = useState(0);
+  
+  if (attachments.length === 0) return null;
+  
+  if (attachments.length === 1) {
+    return (
+      <div className="w-full rounded-lg overflow-hidden">
+        <MediaPreview media={attachments[0]} />
+      </div>
+    );
+  }
+
+  const currentMedia = attachments[currentIndex];
+  const total = attachments.length;
+
+  const nextMedia = () => {
+    setCurrentIndex((prev) => (prev + 1) % total);
+  };
+
+  const prevMedia = () => {
+    setCurrentIndex((prev) => (prev - 1 + total) % total);
+  };
+
   return (
-    <div
-      className={cn(
-        "flex flex-col gap-3",
-        attachments.length > 1 && "sm:grid sm:grid-cols-2",
-      )}
-    >
-      {attachments.map((m) => (
-        <MediaPreview key={m.id} media={m} />
-      ))}
+    <div className="relative w-full rounded-lg overflow-hidden aspect-video">
+      <div className="relative w-full h-full">
+        <MediaPreview media={currentMedia} />
+        <div className="absolute inset-0 flex items-center justify-between p-4 pointer-events-none">
+          <button
+            onClick={prevMedia}
+            className="pointer-events-auto bg-black/50 hover:bg-black/70 rounded-full p-2 text-white transition-colors"
+          >
+            <ChevronLeft className="size-6" />
+          </button>
+          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-black/50 text-white px-3 py-1 rounded-full text-sm font-medium">
+            {currentIndex + 1} из {total}
+          </div>
+          <button
+            onClick={nextMedia}
+            className="pointer-events-auto bg-black/50 hover:bg-black/70 rounded-full p-2 text-white transition-colors"
+          >
+            <ChevronRight className="size-6" />
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
+
 
 interface MediaPreviewProps {
   media: Media;
 }
 
 function MediaPreview({ media }: MediaPreviewProps) {
+function MediaPreviews({ attachments }: MediaPreviewsProps) {
+  const [currentIndex, setCurrentIndex] = useState(0);
+  
+  if (attachments.length === 0) return null;
+  
+  if (attachments.length === 1) {
+    return (
+      <div className="w-full rounded-lg overflow-hidden">
+        <MediaPreview media={attachments[0]} />
+      </div>
+    );
+  }
+
+  const currentMedia = attachments[currentIndex];
+  const total = attachments.length;
+
+  const nextMedia = () => {
+    setCurrentIndex((prev) => (prev + 1) % total);
+  };
+
+  const prevMedia = () => {
+    setCurrentIndex((prev) => (prev - 1 + total) % total);
+  };
+
+  return (
+    <div className="relative w-full rounded-lg overflow-hidden aspect-video">
+      <div className="relative w-full h-full">
+        <MediaPreview media={currentMedia} />
+        <div className="absolute inset-0 flex items-center justify-between p-4 pointer-events-none">
+          <button
+            onClick={prevMedia}
+            className="pointer-events-auto bg-black/50 hover:bg-black/70 rounded-full p-2 text-white transition-colors"
+          >
+            <ChevronLeft className="size-6" />
+          </button>
+          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-black/50 text-white px-3 py-1 rounded-full text-sm font-medium">
+            {currentIndex + 1} из {total}
+          </div>
+          <button
+            onClick={nextMedia}
+            className="pointer-events-auto bg-black/50 hover:bg-black/70 rounded-full p-2 text-white transition-colors"
+          >
+            <ChevronRight className="size-6" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
   if (media.type === "IMAGE") {
     return (
       <Image
