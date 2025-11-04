@@ -114,23 +114,28 @@ export default function PostEditor({ onSuccess }: { onSuccess?: () => void } = {
         </div>
       )}
 
-      <div className="flex items-center justify-between gap-4">
-        <button
-          onClick={handleImageClick}
-          className="hover:text-primary transition cursor-pointer"
-          disabled={isUploading}
-          type="button"
-        >
-          <ImageIcon className="size-5" />
-        </button>
+      <div className="flex flex-col gap-2">
+        <div className={`text-xs ${input.length > 666 ? "text-destructive" : "text-muted-foreground"}`}>
+          {input.length} из 666 символов
+        </div>
+        <div className="flex items-center justify-between gap-4">
+          <button
+            onClick={handleImageClick}
+            className="hover:text-primary transition cursor-pointer"
+            disabled={isUploading}
+            type="button"
+          >
+            <ImageIcon className="size-5" />
+          </button>
 
-        <LoadingButton
-          onClick={onSubmit}
-          loading={mutation.isPending}
-          disabled={!input.trim() && attachments.filter(a => a.url).length === 0}
-        >
-          Post
-        </LoadingButton>
+          <LoadingButton
+            onClick={onSubmit}
+            loading={mutation.isPending}
+            disabled={input.length > 666 || (!input.trim() && attachments.filter(a => a.url).length === 0)}
+          >
+            Post
+          </LoadingButton>
+        </div>
       </div>
     </div>
   );
