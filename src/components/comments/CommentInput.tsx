@@ -3,10 +3,10 @@
 import { useSession } from "@/app/(main)/SessionProvider";
 import { PostData } from "@/lib/types";
 import { Loader2, SendHorizonal } from "lucide-react";
-import Image from "next/image";
 import { useState } from "react";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
+import UserAvatar from "../UserAvatar";
 import { useSubmitCommentMutation } from "./mutations";
 
 interface CommentInputProps {
@@ -37,17 +37,7 @@ export default function CommentInput({ post }: CommentInputProps) {
 
   return (
     <form className="flex w-full items-center gap-2" onSubmit={onSubmit}>
-      {user.avatarUrl ? (
-        <Image
-          src={user.avatarUrl}
-          alt="Avatar"
-          width={30}
-          height={30}
-          className="rounded-full flex-shrink-0"
-        />
-      ) : (
-        <div className="w-[30px] h-[30px] rounded-full bg-muted flex-shrink-0" />
-      )}
+      <UserAvatar avatarUrl={user.avatarUrl} size={30} />
       <Input
         placeholder="Write a comment..."
         value={input}
