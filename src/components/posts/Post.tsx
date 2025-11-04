@@ -28,7 +28,7 @@ export default function Post({ post }: PostProps) {
 
   return (
     <article className="group/post bg-transparent p-5 border-b border-borderstroke">
-      <div className="flex gap-3">
+      <div className="flex gap-3 items-start">
         {/* Avatar */}
         <div className="flex-shrink-0">
           <UserTooltip user={post.user}>
@@ -39,36 +39,39 @@ export default function Post({ post }: PostProps) {
         </div>
 
         {/* Content */}
-        <div className="flex-1 space-y-1 min-w-0">
-          {/* Header */}
-          <div className="flex justify-between gap-3">
-            <div className="flex items-center gap-2 text-sm flex-1">
-              <span className="font-bold">@{post.user.username}</span>
-              <Link
-                href={`/posts/${post.id}`}
-                className="text-muted-foreground hover:underline"
-                suppressHydrationWarning
-              >
-                {formatRelativeDate(post.createdAt)}
-              </Link>
+        <div className="flex-1 min-w-0">
+          {/* Header with text inside (left flex-col) */}
+          <div className="flex justify-between items-start gap-3">
+            <div className="flex-1 min-w-0 flex flex-col gap-1">
+              {/* Username + date row */}
+              <div className="flex items-center gap-2 text-sm leading-none">
+                <span className="font-bold">@{post.user.username}</span>
+                <Link
+                  href={`/posts/${post.id}`}
+                  className="text-muted-foreground hover:underline"
+                  suppressHydrationWarning
+                >
+                  {formatRelativeDate(post.createdAt)}
+                </Link>
+              </div>
+
+              {/* Text Content */}
+              <Linkify>
+                <div className="whitespace-pre-line break-words text-sm leading-snug">
+                  {post.content.length > 666 ? post.content.slice(0, 666) + "..." : post.content}
+                </div>
+              </Linkify>
             </div>
             {post.user.id !== user.id && (
-              <FollowButton userId={post.user.id} isFollowedByUser={post.user.isFollowedByUser} />
+              <FollowButton userId={post.user.id} isFollowedByUser={post.user.isFollowedByUser} className="-mt-0.5" />
             )}
             {post.user.id === user.id && (
               <PostMoreButton
                 post={post}
-                className="opacity-0 transition-opacity group-hover/post:opacity-100"
+                className="opacity-0 transition-opacity group-hover/post:opacity-100 -mt-0.5"
               />
             )}
           </div>
-
-          {/* Text Content */}
-          <Linkify>
-            <div className="whitespace-pre-line break-words">
-              {post.content.length > 666 ? post.content.slice(0, 666) + "..." : post.content}
-            </div>
-          </Linkify>
 
           {/* Media */}
           {!!post.attachments.length && (
@@ -122,7 +125,7 @@ function MediaPreviews({ attachments }: MediaPreviewsProps) {
 
   if (attachments.length === 1) {
     return (
-      <div className="relative w-full h-96 md:h-[600px] rounded-lg overflow-hidden">
+      <div className="relative w-full h-96 md:h-[600px] rounded-lg overflow-hidden mt-2">
         <MediaPreview media={attachments[0]} />
       </div>
     );
@@ -150,7 +153,7 @@ function MediaPreviews({ attachments }: MediaPreviewsProps) {
   const scrollNext = useCallback(() => emblaApi && emblaApi.scrollNext(), [emblaApi]);
 
   return (
-    <div className="relative w-full h-96 md:h-[600px] rounded-lg overflow-hidden">
+    <div className="relative w-full h-96 md:h-[600px] rounded-lg overflow-hidden mt-2">
       <div className="h-full" ref={emblaRef}>
         <div className="flex h-full">
           {attachments.map((media, index) => (
