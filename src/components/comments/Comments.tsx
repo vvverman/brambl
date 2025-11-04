@@ -10,6 +10,7 @@ import { Button } from "../ui/button";
 import UserAvatar from "../UserAvatar";
 import UserTooltip from "../UserTooltip";
 import Comment from "./Comment";
+import CommentInput from "./CommentInput";
 import Linkify from "../Linkify";
 
 interface CommentsProps {
@@ -140,7 +141,7 @@ export default function Comments({ post, fullView, showPostAsFirstItem }: Commen
                 {formatRelativeDate(lastComment.createdAt)}
               </span>
             </div>
-            <p className="mt-1">{lastComment.content}</p>
+            <p className="mt-1 text-muted-foreground">{lastComment.content}</p>
           </div>
         </div>
       )}
@@ -152,6 +153,11 @@ export default function Comments({ post, fullView, showPostAsFirstItem }: Commen
       >
         Показать все комментарии
       </Link>
+
+      {/* Comment input */}
+      <div className="mt-3">
+        <CommentInput post={post} />
+      </div>
     </div>
   );
 }

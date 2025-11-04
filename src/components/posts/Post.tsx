@@ -12,6 +12,7 @@ import Linkify from "../Linkify";
 import UserAvatar from "../UserAvatar";
 import UserTooltip from "../UserTooltip";
 import BookmarkButton from "./BookmarkButton";
+import FollowButton from "../FollowButton";
 import LikeButton from "./LikeButton";
 import PostMoreButton from "./PostMoreButton";
 
@@ -35,19 +36,11 @@ export default function Post({ post }: PostProps) {
         </div>
 
         {/* Content */}
-        <div className="flex-1 space-y-3 min-w-0">
+        <div className="flex-1 space-y-1 min-w-0">
           {/* Header */}
           <div className="flex justify-between gap-3">
-            <div className="flex items-center gap-2 text-sm">
-              <UserTooltip user={post.user}>
-                <Link
-                  href={`/users/${post.user.username}`}
-                  className="font-medium hover:underline"
-                >
-                  {post.user.displayName}
-                </Link>
-              </UserTooltip>
-              <span className="text-muted-foreground">@{post.user.username}</span>
+            <div className="flex items-center gap-2 text-sm flex-1">
+              <span className="font-bold">@{post.user.username}</span>
               <Link
                 href={`/posts/${post.id}`}
                 className="text-muted-foreground hover:underline"
@@ -56,6 +49,9 @@ export default function Post({ post }: PostProps) {
                 {formatRelativeDate(post.createdAt)}
               </Link>
             </div>
+            {post.user.id !== user.id && (
+              <FollowButton userId={post.user.id} isFollowedByUser={post.user.isFollowedByUser} />
+            )}
             {post.user.id === user.id && (
               <PostMoreButton
                 post={post}
@@ -66,7 +62,9 @@ export default function Post({ post }: PostProps) {
 
           {/* Text Content */}
           <Linkify>
-            <div className="whitespace-pre-line break-words">{post.content}</div>
+            <div className="whitespace-pre-line break-words">
+              {post.content.length > 666 ? post.content.slice(0, 666) + "..." : post.content}
+            </div>
           </Linkify>
 
           {/* Media */}

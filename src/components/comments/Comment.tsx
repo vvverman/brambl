@@ -71,7 +71,7 @@ export default function Comment({ comment, fullView }: CommentProps) {
             {formatRelativeDate(comment.createdAt)}
           </span>
         </div>
-        <div>{comment.content}</div>
+        <div className="text-muted-foreground">{comment.content}</div>
       </div>
       {comment.user.id === user.id && (
         <CommentMoreButton
