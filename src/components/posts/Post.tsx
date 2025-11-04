@@ -122,7 +122,7 @@ function MediaPreviews({ attachments }: MediaPreviewsProps) {
 
   if (attachments.length === 1) {
     return (
-      <div className="relative w-full h-64 md:h-80 rounded-lg overflow-hidden bg-black/20">
+      <div className="relative w-full h-96 md:h-[600px] rounded-lg overflow-hidden">
         <MediaPreview media={attachments[0]} />
       </div>
     );
@@ -150,8 +150,8 @@ function MediaPreviews({ attachments }: MediaPreviewsProps) {
   const scrollNext = useCallback(() => emblaApi && emblaApi.scrollNext(), [emblaApi]);
 
   return (
-    <div className="relative w-full rounded-lg overflow-hidden bg-black/20">
-      <div className="relative h-64 md:h-80" ref={emblaRef}>
+    <div className="relative w-full h-96 md:h-[600px] rounded-lg overflow-hidden">
+      <div className="h-full" ref={emblaRef}>
         <div className="flex h-full">
           {attachments.map((media, index) => (
             <div key={index} className="relative min-w-0 flex-[0_0_100%] h-full">
@@ -164,14 +164,14 @@ function MediaPreviews({ attachments }: MediaPreviewsProps) {
       {/* Navigation Arrows */}
       <button
         onClick={scrollPrev}
-        className="absolute -left-4 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 rounded-full p-2 text-white z-10 transition-colors"
+        className="absolute -left-4 top-1/2 -translate-y-1/2 bg-black/70 hover:bg-black rounded-full p-2 text-white z-10 transition-colors"
         disabled={!emblaApi}
       >
         <ChevronLeft className="size-6" />
       </button>
       <button
         onClick={scrollNext}
-        className="absolute -right-4 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 rounded-full p-2 text-white z-10 transition-colors"
+        className="absolute -right-4 top-1/2 -translate-y-1/2 bg-black/70 hover:bg-black rounded-full p-2 text-white z-10 transition-colors"
         disabled={!emblaApi}
       >
         <ChevronRight className="size-6" />
@@ -200,35 +200,47 @@ interface MediaPreviewProps {
 }
 
 function MediaPreview({ media }: MediaPreviewProps) {
-  if (media.type === "IMAGE") {
-    return (
-      <div className="relative w-full h-full">
-        <Image
-          src={media.url}
-          alt="Attachment"
-          fill
-          className="object-cover"
-          sizes="(max-width: 768px) 100vw, 500px"
-        />
-      </div>
-    );
-  }
-
-  if (media.type === "VIDEO") {
-    return (
-      <div className="relative w-full h-full">
-        <video
-          src={media.url}
-          controls
-          className="w-full h-full object-cover"
-        />
-      </div>
-    );
-  }
-
   return (
-    <div className="w-full h-full flex items-center justify-center bg-gray-200 text-destructive p-4">
-      Unsupported media type
+    <div className="relative w-full h-full overflow-hidden">
+      {media.type === "IMAGE" && (
+        <>
+          {/* Blurred scaled background */}
+          <div
+            className="absolute inset-0 z-0"
+            style={{
+              backgroundImage: `url(${media.url})`,
+              backgroundSize: '200%',
+              backgroundPosition: 'center',
+              backgroundRepeat: 'no-repeat',
+              filter: 'blur(20px)'
+            }}
+          />
+          {/* Main image on top */}
+          <div className="relative z-10 w-full h-full flex items-center justify-center p-2">
+            <Image
+              src={media.url}
+              alt="Attachment"
+              fill
+              className="object-contain max-w-full max-h-full"
+              sizes="(max-width: 768px) 100vw, 500px"
+            />
+          </div>
+        </>
+      )}
+      {media.type === "VIDEO" && (
+        <div className="relative w-full h-full z-10 flex items-center justify-center">
+          <video
+            src={media.url}
+            controls
+            className="w-full h-auto max-h-full object-contain"
+          />
+        </div>
+      )}
+      {media.type !== "IMAGE" && media.type !== "VIDEO" && (
+        <div className="absolute inset-0 flex items-center justify-center bg-gray-200 text-destructive p-4 z-10">
+          Unsupported media type
+        </div>
+      )}
     </div>
   );
 }
