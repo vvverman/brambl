@@ -147,12 +147,14 @@ export default function Comments({ post, fullView, showPostAsFirstItem }: Commen
       )}
 
       {/* Link to all comments */}
-      <Link
-        href={`/posts/${post.id}`}
-        className="block text-sm font-medium text-blue-500 hover:underline"
-      >
-        Показать все комментарии
-      </Link>
+      {post._count.comments > 1 && (
+        <Link
+          href={`/posts/${post.id}`}
+          className="block text-sm font-medium text-blue-500 hover:underline"
+        >
+          Показать все комментарии
+        </Link>
+      )}
 
       {/* Comment input */}
       <div className="mt-3">

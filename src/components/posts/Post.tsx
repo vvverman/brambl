@@ -101,7 +101,7 @@ export default function Post({ post }: PostProps) {
           </div>
 
           {/* Comments Section */}
-          <div className="border-t border-borderstroke pt-3">
+          <div className="pt-3">
             <Comments post={post} />
           </div>
         </div>
