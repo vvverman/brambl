@@ -23,82 +23,89 @@ export default function Post({ post }: PostProps) {
   const { user } = useSession();
 
   return (
-    <article className="group/post space-y-3 bg-transparent p-5 border-b border-borderstroke">
-      {/* Header */}
-      <div className="flex justify-between gap-3">
-        <div className="flex flex-wrap gap-3">
+    <article className="group/post bg-transparent p-5 border-b border-borderstroke">
+      <div className="flex gap-3">
+        {/* Avatar */}
+        <div className="flex-shrink-0">
           <UserTooltip user={post.user}>
             <Link href={`/users/${post.user.username}`}>
-              <UserAvatar avatarUrl={post.user.avatarUrl} />
+              <UserAvatar avatarUrl={post.user.avatarUrl} size={25} />
             </Link>
           </UserTooltip>
-          <div>
-            <UserTooltip user={post.user}>
+        </div>
+
+        {/* Content */}
+        <div className="flex-1 space-y-3 min-w-0">
+          {/* Header */}
+          <div className="flex justify-between gap-3">
+            <div>
+              <UserTooltip user={post.user}>
+                <Link
+                  href={`/users/${post.user.username}`}
+                  className="block font-medium hover:underline"
+                >
+                  {post.user.displayName}
+                </Link>
+              </UserTooltip>
               <Link
-                href={`/users/${post.user.username}`}
-                className="block font-medium hover:underline"
+                href={`/posts/${post.id}`}
+                className="block text-sm text-muted-foreground hover:underline"
+                suppressHydrationWarning
               >
-                {post.user.displayName}
+                {formatRelativeDate(post.createdAt)}
               </Link>
-            </UserTooltip>
-            <Link
-              href={`/posts/${post.id}`}
-              className="block text-sm text-muted-foreground hover:underline"
-              suppressHydrationWarning
-            >
-              {formatRelativeDate(post.createdAt)}
-            </Link>
+            </div>
+            {post.user.id === user.id && (
+              <PostMoreButton
+                post={post}
+                className="opacity-0 transition-opacity group-hover/post:opacity-100"
+              />
+            )}
+          </div>
+
+          {/* Text Content */}
+          <Linkify>
+            <div className="whitespace-pre-line break-words">{post.content}</div>
+          </Linkify>
+
+          {/* Media */}
+          {!!post.attachments.length && (
+            <MediaPreviews attachments={post.attachments} />
+          )}
+
+          {/* Actions */}
+          <div className="flex justify-between gap-5 pt-3">
+            <div className="flex items-center gap-5">
+              <LikeButton
+                postId={post.id}
+                initialState={{
+                  likes: post._count.likes,
+                  isLikedByUser: post.likes.some((like) => like.userId === user.id),
+                }}
+              />
+              <div className="flex items-center gap-2">
+                <MessageSquare className="size-5" />
+                <span className="text-sm font-medium tabular-nums">
+                  {post._count.comments}{" "}
+                  <span className="hidden sm:inline">comments</span>
+                </span>
+              </div>
+            </div>
+            <BookmarkButton
+              postId={post.id}
+              initialState={{
+                isBookmarkedByUser: post.bookmarks.some(
+                  (bookmark) => bookmark.userId === user.id,
+                ),
+              }}
+            />
+          </div>
+
+          {/* Comments Section */}
+          <div className="border-t border-borderstroke pt-3">
+            <Comments post={post} />
           </div>
         </div>
-        {post.user.id === user.id && (
-          <PostMoreButton
-            post={post}
-            className="opacity-0 transition-opacity group-hover/post:opacity-100"
-          />
-        )}
-      </div>
-
-      {/* Media */}
-      {!!post.attachments.length && (
-        <MediaPreviews attachments={post.attachments} />
-      )}
-
-      {/* Content */}
-      <Linkify>
-        <div className="whitespace-pre-line break-words">{post.content}</div>
-      </Linkify>
-
-      {/* Actions */}
-      <div className="flex justify-between gap-5 pt-3">
-        <div className="flex items-center gap-5">
-          <LikeButton
-            postId={post.id}
-            initialState={{
-              likes: post._count.likes,
-              isLikedByUser: post.likes.some((like) => like.userId === user.id),
-            }}
-          />
-          <div className="flex items-center gap-2">
-            <MessageSquare className="size-5" />
-            <span className="text-sm font-medium tabular-nums">
-              {post._count.comments}{" "}
-              <span className="hidden sm:inline">comments</span>
-            </span>
-          </div>
-        </div>
-        <BookmarkButton
-          postId={post.id}
-          initialState={{
-            isBookmarkedByUser: post.bookmarks.some(
-              (bookmark) => bookmark.userId === user.id,
-            ),
-          }}
-        />
-      </div>
-
-      {/* Comments Section */}
-      <div className="border-t border-borderstroke pt-3">
-        <Comments post={post} />
       </div>
     </article>
   );
@@ -135,7 +142,7 @@ function MediaPreview({ media }: MediaPreviewProps) {
         alt="Attachment"
         width={500}
         height={500}
-        className="mx-auto size-fit max-h-[30rem]"
+        className="mx-auto size-fit max-h-[30rem] rounded"
       />
     );
   }
@@ -146,7 +153,7 @@ function MediaPreview({ media }: MediaPreviewProps) {
         <video
           src={media.url}
           controls
-          className="mx-auto size-fit max-h-[30rem]"
+          className="mx-auto size-fit max-h-[30rem] rounded"
         />
       </div>
     );

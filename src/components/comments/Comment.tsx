@@ -8,17 +8,52 @@ import CommentMoreButton from "./CommentMoreButton";
 
 interface CommentProps {
   comment: CommentData;
+  fullView?: boolean;
 }
 
-export default function Comment({ comment }: CommentProps) {
+export default function Comment({ comment, fullView }: CommentProps) {
   const { user } = useSession();
+
+  if (fullView) {
+    return (
+      <div className="flex gap-2 py-3">
+        <UserTooltip user={comment.user}>
+          <Link href={`/users/${comment.user.username}`}>
+            <UserAvatar avatarUrl={comment.user.avatarUrl} size={30} />
+          </Link>
+        </UserTooltip>
+        <div className="flex-1 text-xs">
+          <div className="flex gap-1">
+            <UserTooltip user={comment.user}>
+              <Link
+                href={`/users/${comment.user.username}`}
+                className="font-bold hover:underline"
+              >
+                {comment.user.displayName}
+              </Link>
+            </UserTooltip>
+            <span className="text-muted-foreground">
+              {formatRelativeDate(comment.createdAt)}
+            </span>
+          </div>
+          <p className="mt-1">{comment.content}</p>
+        </div>
+        {comment.user.id === user.id && (
+          <CommentMoreButton
+            comment={comment}
+            className="opacity-0 transition-opacity hover:opacity-100"
+          />
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="group/comment flex gap-3 py-3">
       <span className="hidden sm:inline">
         <UserTooltip user={comment.user}>
           <Link href={`/users/${comment.user.username}`}>
-            <UserAvatar avatarUrl={comment.user.avatarUrl} size={40} />
+            <UserAvatar avatarUrl={comment.user.avatarUrl} size={25} />
           </Link>
         </UserTooltip>
       </span>
