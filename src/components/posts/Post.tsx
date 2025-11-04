@@ -29,7 +29,7 @@ export default function Post({ post }: PostProps) {
         <div className="flex-shrink-0">
           <UserTooltip user={post.user}>
             <Link href={`/users/${post.user.username}`}>
-              <UserAvatar avatarUrl={post.user.avatarUrl} size={25} />
+              <UserAvatar avatarUrl={post.user.avatarUrl} size={36} />
             </Link>
           </UserTooltip>
         </div>
@@ -38,18 +38,19 @@ export default function Post({ post }: PostProps) {
         <div className="flex-1 space-y-3 min-w-0">
           {/* Header */}
           <div className="flex justify-between gap-3">
-            <div>
+            <div className="flex items-center gap-2 text-sm">
               <UserTooltip user={post.user}>
                 <Link
                   href={`/users/${post.user.username}`}
-                  className="block font-medium hover:underline"
+                  className="font-medium hover:underline"
                 >
                   {post.user.displayName}
                 </Link>
               </UserTooltip>
+              <span className="text-muted-foreground">@{post.user.username}</span>
               <Link
                 href={`/posts/${post.id}`}
-                className="block text-sm text-muted-foreground hover:underline"
+                className="text-muted-foreground hover:underline"
                 suppressHydrationWarning
               >
                 {formatRelativeDate(post.createdAt)}

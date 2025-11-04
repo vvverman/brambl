@@ -104,7 +104,7 @@ export default async function Page({ params }: PageProps) {
             <div className="flex-1 overflow-y-auto p-5 border-b border-borderstroke">
 
               {/* All comments */}
-              <div className="mt-5 space-y-3">
+              <div className="pt-0 space-y-3">
                 <Suspense fallback={<Loader2 className="animate-spin" />}>
                   <Comments post={post} fullView showPostAsFirstItem={Boolean(post.content)} />
                 </Suspense>
