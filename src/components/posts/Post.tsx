@@ -7,7 +7,7 @@ import { Media } from "@prisma/client";
 import { MessageSquare } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRef, useState, useEffect, useCallback } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import useEmblaCarousel from "embla-carousel-react";
 import Comments from "../comments/Comments";
@@ -122,35 +122,39 @@ function MediaPreviews({ attachments }: MediaPreviewsProps) {
 
   if (attachments.length === 1) {
     return (
-      <div className="relative w-full h-64 md:h-80 rounded-lg overflow-hidden bg-black">
+      <div className="relative w-full h-64 md:h-80 rounded-lg overflow-hidden bg-black/20">
         <MediaPreview media={attachments[0]} />
       </div>
     );
   }
 
-  const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true, align: 'start' });
+  const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true });
   const [selectedIndex, setSelectedIndex] = useState(0);
 
   useEffect(() => {
     if (!emblaApi) return;
 
-    const onSelect = () => setSelectedIndex(emblaApi.selectedScrollSnap());
-    emblaApi.on('select', onSelect);
-    onSelect();
+    const onSelect = () => {
+      setSelectedIndex(emblaApi.selectedScrollSnap());
+    };
 
-    return () => emblaApi.off('select', onSelect);
+    onSelect();
+    emblaApi.on("select", onSelect);
+
+    return () => {
+      emblaApi.off("select", onSelect);
+    };
   }, [emblaApi]);
 
   const scrollPrev = useCallback(() => emblaApi && emblaApi.scrollPrev(), [emblaApi]);
   const scrollNext = useCallback(() => emblaApi && emblaApi.scrollNext(), [emblaApi]);
-  const scrollTo = useCallback((index: number) => emblaApi && emblaApi.scrollTo(index), [emblaApi]);
 
   return (
-    <div className="relative w-full rounded-lg overflow-hidden bg-black h-64 md:h-80">
-      <div className="overflow-hidden h-full" ref={emblaRef}>
+    <div className="relative w-full rounded-lg overflow-hidden bg-black/20">
+      <div className="relative h-64 md:h-80" ref={emblaRef}>
         <div className="flex h-full">
           {attachments.map((media, index) => (
-            <div key={index} className="flex-[0_0_100%] min-w-0 h-full">
+            <div key={index} className="relative min-w-0 flex-[0_0_100%] h-full">
               <MediaPreview media={media} />
             </div>
           ))}
@@ -160,38 +164,32 @@ function MediaPreviews({ attachments }: MediaPreviewsProps) {
       {/* Navigation Arrows */}
       <button
         onClick={scrollPrev}
-        className="absolute left-2 top-1/2 -translate-y-1/2 z-10 bg-black/50 hover:bg-black/70 rounded-full p-2 text-white transition-colors"
+        className="absolute -left-4 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 rounded-full p-2 text-white z-10 transition-colors"
+        disabled={!emblaApi}
       >
         <ChevronLeft className="size-6" />
       </button>
       <button
         onClick={scrollNext}
-        className="absolute right-2 top-1/2 -translate-y-1/2 z-10 bg-black/50 hover:bg-black/70 rounded-full p-2 text-white transition-colors"
+        className="absolute -right-4 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 rounded-full p-2 text-white z-10 transition-colors"
+        disabled={!emblaApi}
       >
         <ChevronRight className="size-6" />
       </button>
 
       {/* Pagination Dots */}
-      {attachments.length > 1 && (
-        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-2 z-10">
-          {attachments.map((_, index) => (
-            <button
-              key={index}
-              onClick={() => scrollTo(index)}
-              className={cn(
-                "w-2 h-2 rounded-full transition-colors",
-                index === selectedIndex ? "bg-white" : "bg-white/50 hover:bg-white"
-              )}
-            />
-          ))}
-        </div>
-      )}
-
-      {/* Counter */}
-      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-10">
-        <span className="bg-black/50 text-white px-3 py-1 rounded-full text-sm">
-          {selectedIndex + 1} / {attachments.length}
-        </span>
+      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-2 z-10">
+        {attachments.map((_, index) => (
+          <button
+            key={index}
+            onClick={() => emblaApi && emblaApi.scrollTo(index)}
+            className={cn(
+              "w-2 h-2 rounded-full transition-colors",
+              index === selectedIndex ? "bg-white" : "bg-white/50 hover:bg-white"
+            )}
+            aria-label={`Go to slide ${index + 1}`}
+          />
+        ))}
       </div>
     </div>
   );
@@ -218,16 +216,18 @@ function MediaPreview({ media }: MediaPreviewProps) {
 
   if (media.type === "VIDEO") {
     return (
-      <video
-        src={media.url}
-        controls
-        className="w-full h-full object-cover rounded"
-      />
+      <div className="relative w-full h-full">
+        <video
+          src={media.url}
+          controls
+          className="w-full h-full object-cover"
+        />
+      </div>
     );
   }
 
   return (
-    <div className="w-full h-full flex items-center justify-center bg-muted text-destructive p-4">
+    <div className="w-full h-full flex items-center justify-center bg-gray-200 text-destructive p-4">
       Unsupported media type
     </div>
   );
