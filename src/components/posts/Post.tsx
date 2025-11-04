@@ -204,25 +204,24 @@ function MediaPreview({ media }: MediaPreviewProps) {
     <div className="relative w-full h-full overflow-hidden">
       {media.type === "IMAGE" && (
         <>
-          {/* Blurred scaled background */}
-          <div
-            className="absolute inset-0 z-0"
-            style={{
-              backgroundImage: `url(${media.url})`,
-              backgroundSize: '200%',
-              backgroundPosition: 'center',
-              backgroundRepeat: 'no-repeat',
-              filter: 'blur(20px)'
-            }}
+          {/* Blurred scaled background Image */}
+          <Image
+            src={media.url}
+            alt=""
+            fill
+            className="absolute inset-0 object-cover z-0 scale-200 blur-3xl opacity-70"
+            sizes="(max-width: 768px) 100vw, 500px"
+            priority={false}
           />
           {/* Main image on top */}
-          <div className="relative z-10 w-full h-full flex items-center justify-center p-2">
+          <div className="relative z-10 w-full h-full flex items-center justify-center">
             <Image
               src={media.url}
               alt="Attachment"
               fill
               className="object-contain max-w-full max-h-full"
               sizes="(max-width: 768px) 100vw, 500px"
+              priority={true}
             />
           </div>
         </>
@@ -232,7 +231,7 @@ function MediaPreview({ media }: MediaPreviewProps) {
           <video
             src={media.url}
             controls
-            className="w-full h-auto max-h-full object-contain"
+            className="w-full h-full object-contain max-w-full max-h-full"
           />
         </div>
       )}
