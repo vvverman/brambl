@@ -7,7 +7,7 @@ export async function GET(request: NextRequest) {
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   const messages = await prisma.globalMessage.findMany({
-    select: { id: true, content: true, user: { select: { displayName: true } }, createdAt: true },
+    select: { id: true, content: true, user: { select: { displayName: true, username: true, avatarUrl: true, id: true } }, createdAt: true },
     orderBy: { createdAt: 'asc' },
     take: 50,
   });
@@ -23,7 +23,7 @@ export async function POST(request: NextRequest) {
 
   const message = await prisma.globalMessage.create({
     data: { content, userId: user.id },
-    include: { user: { select: { displayName: true } } },
+    include: { user: { select: { displayName: true, username: true, avatarUrl: true, id: true } } },
   });
   return NextResponse.json(message);
 }

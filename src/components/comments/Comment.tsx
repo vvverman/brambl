@@ -29,7 +29,7 @@ export default function Comment({ comment, fullView }: CommentProps) {
                 href={`/users/${comment.user.username}`}
                 className="font-bold hover:underline"
               >
-                {comment.user.displayName}
+                @{comment.user.username}
               </Link>
             </UserTooltip>
             <span className="text-muted-foreground">
@@ -64,7 +64,7 @@ export default function Comment({ comment, fullView }: CommentProps) {
               href={`/users/${comment.user.username}`}
               className="font-medium hover:underline"
             >
-              {comment.user.displayName}
+              @{comment.user.username}
             </Link>
           </UserTooltip>
           <span className="text-muted-foreground">

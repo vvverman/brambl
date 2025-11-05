@@ -1,11 +1,30 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { SendHorizonal, Loader2 } from 'lucide-react';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
+import UserAvatar from './UserAvatar';
+import { formatRelativeDate } from '@/lib/utils';
+import Link from 'next/link';
+
+interface ChatMessage {
+  id: string;
+  content: string;
+  user: {
+    id: string;
+    username: string;
+    displayName: string;
+    avatarUrl?: string;
+  };
+  createdAt: Date;
+}
 
 export default function TrendsSidebar() {
-  const [messages, setMessages] = useState([]);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(true);
+  const [sending, setSending] = useState(false);
 
   const fetchMessages = useCallback(async () => {
     const res = await fetch('/api/chat/global');
@@ -16,12 +35,15 @@ export default function TrendsSidebar() {
 
   useEffect(() => {
     fetchMessages();
-    const interval = setInterval(fetchMessages, 5000); // Polling 5s
+    const interval = setInterval(fetchMessages, 5000);
     return () => clearInterval(interval);
   }, [fetchMessages]);
 
-  const sendMessage = async () => {
+  const sendMessage = async (e: React.FormEvent) => {
+    e.preventDefault();
     if (!input.trim()) return;
+    
+    setSending(true);
     const res = await fetch('/api/chat/global', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -29,8 +51,9 @@ export default function TrendsSidebar() {
     });
     if (res.ok) {
       setInput('');
-      fetchMessages(); // Refresh after send
+      await fetchMessages();
     }
+    setSending(false);
   };
 
   if (loading) return <div className="pt-7">Загрузка...</div>;
@@ -38,33 +61,50 @@ export default function TrendsSidebar() {
   return (
     <div className="pt-7">
       <div className="w-[350px] h-[450px] border border-borderstroke rounded-lg overflow-hidden flex flex-col bg-transparent">
-        <div className="p-3 bg-transparent font-semibold border-b border-borderstroke">Глобальный чат</div>
-        <div className="flex-1 overflow-y-auto p-2 bg-transparent">
+        <div className="p-3 bg-transparent font-semibold border-b border-borderstroke text-sm">Глобальный чат</div>
+        <div className="flex-1 overflow-y-auto p-2 bg-transparent space-y-2">
           {messages.length === 0 ? (
-            <div className="text-gray-500 text-sm">Нет сообщений</div>
+            <div className="text-gray-500 text-xs">Нет сообщений</div>
           ) : (
             messages.map((msg) => (
-              <div key={msg.id} className="mb-2 text-sm">
-                <span className="font-semibold">{msg.user.displayName || 'User'}:</span> {msg.content}
-                <div className="text-xs text-gray-400 ml-4">{new Date(msg.createdAt).toLocaleTimeString('ru-RU')}</div>
+              <div key={msg.id} className="flex gap-2">
+                <Link href={`/users/${msg.user.username}`} className="flex-shrink-0 pt-0.5">
+                  <UserAvatar avatarUrl={msg.user.avatarUrl} size={24} />
+                </Link>
+                <div className="flex-1 min-w-0">
+                  <div className="flex gap-1">
+                    <span className="font-bold text-xs">@{msg.user.username}</span>
+                    <span className="text-muted-foreground text-xs">
+                      {formatRelativeDate(new Date(msg.createdAt))}
+                    </span>
+                  </div>
+                  <p className="text-xs mt-1 break-words">{msg.content}</p>
+                </div>
               </div>
             ))
           )}
         </div>
-        <div className="p-2 border-t border-borderstroke flex bg-transparent">
-          <input
-            type="text"
+        <form onSubmit={sendMessage} className="flex w-full items-center gap-2 p-2 border-t border-borderstroke bg-transparent">
+          <Input
+            placeholder="Сообщение..."
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            onKeyPress={(e) => e.key === 'Enter' && sendMessage()}
-            className="flex-1 border border-borderstroke rounded px-2 py-1 mr-2 bg-black text-white"
-            placeholder="Сообщение..."
+            className="rounded-full flex-1"
             maxLength={500}
           />
-          <button onClick={sendMessage} className="bg-blue-500 text-white px-4 py-1 rounded hover:bg-blue-600">
-            Отправить
-          </button>
-        </div>
+          <Button
+            type="submit"
+            variant="ghost"
+            size="icon"
+            disabled={!input.trim() || sending}
+          >
+            {!sending ? (
+              <SendHorizonal size={20} />
+            ) : (
+              <Loader2 className="animate-spin" size={20} />
+            )}
+          </Button>
+        </form>
       </div>
     </div>
   );

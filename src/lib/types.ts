@@ -4,7 +4,7 @@ export function getUserDataSelect(loggedInUserId: string) {
   return {
     id: true,
     username: true,
-    displayName: true,
+    displayName: false,
     avatarUrl: true,
     bio: true,
     createdAt: true,
@@ -90,7 +90,7 @@ export const notificationsInclude = {
   issuer: {
     select: {
       username: true,
-      displayName: true,
+      displayName: false,
       avatarUrl: true,
     },
   },

@@ -134,7 +134,7 @@ export default function Comments({ post, fullView, showPostAsFirstItem }: Commen
                   href={`/users/${lastComment.user.username}`}
                   className="font-bold hover:underline"
                 >
-                  {lastComment.user.displayName}
+                  @{lastComment.user.username}
                 </Link>
               </UserTooltip>
               <span className="text-muted-foreground">
