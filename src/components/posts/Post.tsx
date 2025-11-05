@@ -153,7 +153,7 @@ function MediaPreviews({ attachments }: MediaPreviewsProps) {
   const scrollNext = useCallback(() => emblaApi && emblaApi.scrollNext(), [emblaApi]);
 
   return (
-    <div className="relative w-full h-96 md:h-[600px] rounded-lg overflow-hidden mt-2">
+    <div className="relative w-full h-96 md:h-[600px] rounded-lg overflow-hidden mt-2 group">
       <div className="h-full" ref={emblaRef}>
         <div className="flex h-full">
           {attachments.map((media, index) => (
@@ -167,32 +167,22 @@ function MediaPreviews({ attachments }: MediaPreviewsProps) {
       {/* Navigation Arrows */}
       <button
         onClick={scrollPrev}
-        className="absolute -left-4 top-1/2 -translate-y-1/2 bg-black/70 hover:bg-black rounded-full p-2 text-white z-10 transition-colors"
+        className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/70 hover:bg-black rounded-full p-2 text-white z-10 transition-all opacity-50 group-hover:opacity-100"
         disabled={!emblaApi}
       >
         <ChevronLeft className="size-6" />
       </button>
       <button
         onClick={scrollNext}
-        className="absolute -right-4 top-1/2 -translate-y-1/2 bg-black/70 hover:bg-black rounded-full p-2 text-white z-10 transition-colors"
+        className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/70 hover:bg-black rounded-full p-2 text-white z-10 transition-all opacity-50 group-hover:opacity-100"
         disabled={!emblaApi}
       >
         <ChevronRight className="size-6" />
       </button>
 
-      {/* Pagination Dots */}
-      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-2 z-10">
-        {attachments.map((_, index) => (
-          <button
-            key={index}
-            onClick={() => emblaApi && emblaApi.scrollTo(index)}
-            className={cn(
-              "w-2 h-2 rounded-full transition-colors",
-              index === selectedIndex ? "bg-white" : "bg-white/50 hover:bg-white"
-            )}
-            aria-label={`Go to slide ${index + 1}`}
-          />
-        ))}
+      {/* Counter */}
+      <div className="absolute top-4 right-4 bg-black/70 text-white px-2 py-1 rounded text-sm z-10 transition-all opacity-50 group-hover:opacity-100">
+        {selectedIndex + 1} / {attachments.length}
       </div>
     </div>
   );
