@@ -213,7 +213,7 @@ function MediaPreview({ media }: MediaPreviewProps) {
             alt=""
             fill
             className="absolute inset-0 object-cover z-0 scale-200 blur-3xl opacity-70"
-            sizes="(max-width: 768px) 100vw, 500px"
+            sizes="(max-width: 768px) 100vw, 600px"
             priority={false}
           />
           {/* Main image on top */}
@@ -223,7 +223,7 @@ function MediaPreview({ media }: MediaPreviewProps) {
               alt="Attachment"
               fill
               className="object-contain max-w-full max-h-full"
-              sizes="(max-width: 768px) 100vw, 500px"
+              sizes="(max-width: 768px) 100vw, 600px"
               priority={true}
             />
           </div>

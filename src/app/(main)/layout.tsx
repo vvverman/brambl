@@ -17,9 +17,9 @@ export default async function Layout({
     <SessionProvider value={session}>
       <div className="flex min-h-screen flex-col">
         <div className="mx-auto flex w-full max-w-7xl grow gap-0 p-0">
-          <MenuBar className="sticky top-0 hidden h-screen flex-none space-y-3 border-r border-borderstroke px-5 py-5 sm:block lg:px-5 xl:w-80" />
+          <MenuBar className="sticky top-0 hidden h-screen flex-none space-y-3 border-r border-borderstroke px-5 py-5 sm:block lg:px-5 xl:w-60" />
           
-          <div className="flex-1 border-r border-borderstroke">
+          <div className="flex-1 border-r border-borderstroke max-w-[600px]">
             {children}
           </div>
 
