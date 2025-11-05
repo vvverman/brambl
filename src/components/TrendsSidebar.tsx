@@ -33,13 +33,13 @@ export default function TrendsSidebar() {
     }
   };
 
-  if (loading) return <div className="w-64 p-4">Загрузка...</div>;
+  if (loading) return <div className="pt-7">Загрузка...</div>;
 
   return (
-    <div className="w-64 p-4">
-      <div className="border border-gray-300 rounded-lg overflow-hidden ml-5 mr-0">
-        <div className="p-3 bg-gray-50 font-semibold">Глобальный чат</div>
-        <div className="h-48 overflow-y-auto p-2 bg-white">
+    <div className="pt-7">
+      <div className="w-[350px] h-[450px] border border-borderstroke rounded-lg overflow-hidden flex flex-col bg-transparent">
+        <div className="p-3 bg-transparent font-semibold border-b border-borderstroke">Глобальный чат</div>
+        <div className="flex-1 overflow-y-auto p-2 bg-transparent">
           {messages.length === 0 ? (
             <div className="text-gray-500 text-sm">Нет сообщений</div>
           ) : (
@@ -51,13 +51,13 @@ export default function TrendsSidebar() {
             ))
           )}
         </div>
-        <div className="p-2 border-t border-gray-200 flex">
+        <div className="p-2 border-t border-borderstroke flex bg-transparent">
           <input
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyPress={(e) => e.key === 'Enter' && sendMessage()}
-            className="flex-1 border rounded px-2 py-1 mr-2"
+            className="flex-1 border border-borderstroke rounded px-2 py-1 mr-2 bg-black text-white"
             placeholder="Сообщение..."
             maxLength={500}
           />
