@@ -25,12 +25,15 @@ const getUser = cache(async (username: string, loggedInUserId: string) => {
         mode: "insensitive",
       },
     },
-    select: getUserDataSelect(loggedInUserId),
+    select: {
+      ...getUserDataSelect(loggedInUserId),
+      displayName: true,
+    },
   });
 
   if (!user) notFound();
 
-  return user;
+  return user as UserData;
 });
 
 export async function generateMetadata({

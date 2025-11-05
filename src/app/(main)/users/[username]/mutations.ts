@@ -1,6 +1,5 @@
 import { useToast } from "@/components/ui/use-toast";
 import { PostsPage } from "@/lib/types";
-import { useUploadThing } from "@/lib/uploadthing";
 import { UpdateUserProfileValues } from "@/lib/validation";
 import {
   InfiniteData,
@@ -18,8 +17,6 @@ export function useUpdateProfileMutation() {
 
   const queryClient = useQueryClient();
 
-  const { startUpload: startAvatarUpload } = useUploadThing("avatar");
-
   const mutation = useMutation({
     mutationFn: async ({
       values,
@@ -28,14 +25,30 @@ export function useUpdateProfileMutation() {
       values: UpdateUserProfileValues;
       avatar?: File;
     }) => {
-      return Promise.all([
-        updateUserProfile(values),
-        avatar && startAvatarUpload([avatar]),
-      ]);
-    },
-    onSuccess: async ([updatedUser, uploadResult]) => {
-      const newAvatarUrl = uploadResult?.[0].serverData.avatarUrl;
+      let newAvatarUrl: string | undefined;
 
+      if (avatar) {
+        const formData = new FormData();
+        formData.append('file', avatar);
+
+        const uploadRes = await fetch('/api/upload/avatar', {
+          method: 'POST',
+          body: formData,
+        });
+
+        if (!uploadRes.ok) {
+          throw new Error('Avatar upload failed');
+        }
+
+        const uploadData = await uploadRes.json();
+        newAvatarUrl = uploadData.avatarUrl;
+      }
+
+      const updatedUser = await updateUserProfile(values);
+
+      return { updatedUser, newAvatarUrl };
+    },
+    onSuccess: async ({ updatedUser, newAvatarUrl }) => {
       const queryFilter: QueryFilters = {
         queryKey: ["post-feed"],
       };
