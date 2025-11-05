@@ -4,6 +4,9 @@ import FollowButton from "@/components/FollowButton";
 import FollowerCount from "@/components/FollowerCount";
 import Linkify from "@/components/Linkify";
 import UserAvatar from "@/components/UserAvatar";
+import UserGrid from "./UserGrid";
+import UserQuotes from "./UserQuotes";
+import UserMediaPosts from "./UserMediaPosts";
 import prisma from "@/lib/prisma";
 import { FollowerInfo, getUserDataSelect, UserData } from "@/lib/types";
 import { formatNumber } from "@/lib/utils";
@@ -12,7 +15,6 @@ import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import EditProfileButton from "./EditProfileButton";
-import UserPosts from "./UserPosts";
 
 interface PageProps {
   params: Promise<{ username: string }>;
@@ -77,10 +79,8 @@ export default async function Page({ params }: PageProps) {
             <TabsTrigger value="posts">Посты</TabsTrigger>
             <TabsTrigger value="quotes">Цитаты</TabsTrigger>
           </TabsList>
-          <TabsContent value="grid" className="p-5">
-            <div className="text-center py-8 text-muted-foreground">
-              Пока пусто
-            </div>
+          <TabsContent value="grid" className="p-0 border-none">
+            <UserGrid userId={user.id} loggedInUserId={loggedInUser.id} />
           </TabsContent>
           <TabsContent value="videos" className="p-5">
             <div className="text-center py-8 text-muted-foreground">
@@ -88,12 +88,10 @@ export default async function Page({ params }: PageProps) {
             </div>
           </TabsContent>
           <TabsContent value="posts" className="p-5">
-            <UserPosts userId={user.id} loggedInUserId={loggedInUser.id} />
+            <UserMediaPosts userId={user.id} loggedInUserId={loggedInUser.id} />
           </TabsContent>
           <TabsContent value="quotes" className="p-5">
-            <div className="text-center py-8 text-muted-foreground">
-              Пока пусто
-            </div>
+            <UserQuotes userId={user.id} loggedInUserId={loggedInUser.id} />
           </TabsContent>
         </Tabs>
       </div>
