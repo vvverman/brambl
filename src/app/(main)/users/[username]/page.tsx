@@ -1,4 +1,5 @@
 import { validateRequest } from "@/auth";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import FollowButton from "@/components/FollowButton";
 import FollowerCount from "@/components/FollowerCount";
 import Linkify from "@/components/Linkify";
@@ -69,12 +70,32 @@ export default async function Page({ params }: PageProps) {
     <main className="flex w-full min-w-0 gap-5">
       <div className="w-full min-w-0 space-y-5">
         <UserProfile user={user} loggedInUserId={loggedInUser.id} />
-        <div className="rounded-2xl bg-transparent p-5 shadow-sm">
-          <h2 className="text-center text-2xl font-bold">
-            {user.displayName}&apos;s posts
-          </h2>
-        </div>
-        <UserPosts userId={user.id} loggedInUserId={loggedInUser.id} />
+        <Tabs defaultValue="posts">
+          <TabsList className="grid w-full grid-cols-4">
+            <TabsTrigger value="grid">Сетка</TabsTrigger>
+            <TabsTrigger value="videos">Видео</TabsTrigger>
+            <TabsTrigger value="posts">Посты</TabsTrigger>
+            <TabsTrigger value="quotes">Цитаты</TabsTrigger>
+          </TabsList>
+          <TabsContent value="grid" className="p-5">
+            <div className="text-center py-8 text-muted-foreground">
+              Пока пусто
+            </div>
+          </TabsContent>
+          <TabsContent value="videos" className="p-5">
+            <div className="text-center py-8 text-muted-foreground">
+              Пока пусто
+            </div>
+          </TabsContent>
+          <TabsContent value="posts" className="p-5">
+            <UserPosts userId={user.id} loggedInUserId={loggedInUser.id} />
+          </TabsContent>
+          <TabsContent value="quotes" className="p-5">
+            <div className="text-center py-8 text-muted-foreground">
+              Пока пусто
+            </div>
+          </TabsContent>
+        </Tabs>
       </div>
     </main>
   );
