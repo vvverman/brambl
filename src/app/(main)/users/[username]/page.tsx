@@ -71,7 +71,7 @@ export default async function Page({ params }: PageProps) {
             {user.displayName}&apos;s posts
           </h2>
         </div>
-        <UserPosts userId={user.id} />
+        <UserPosts userId={user.id} loggedInUserId={loggedInUser.id} />
       </div>
     </main>
   );

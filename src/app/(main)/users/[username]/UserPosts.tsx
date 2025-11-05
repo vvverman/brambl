@@ -10,9 +10,10 @@ import { Loader2 } from "lucide-react";
 
 interface UserPostsProps {
   userId: string;
+  loggedInUserId: string;
 }
 
-export default function UserPosts({ userId }: UserPostsProps) {
+export default function UserPosts({ userId, loggedInUserId }: UserPostsProps) {
   const {
     data,
     fetchNextPage,
@@ -26,7 +27,12 @@ export default function UserPosts({ userId }: UserPostsProps) {
       kyInstance
         .get(
           `/api/users/${userId}/posts`,
-          pageParam ? { searchParams: { cursor: pageParam } } : {},
+          {
+            searchParams: {
+              userId: loggedInUserId,
+              ...(pageParam && { cursor: pageParam }),
+            },
+          }
         )
         .json<PostsPage>(),
     initialPageParam: null as string | null,
