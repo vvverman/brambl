@@ -16,7 +16,7 @@ export default function PostMediaGallery({ attachments }: PostMediaGalleryProps)
 
   if (attachments.length === 1) {
     return (
-      <div className="relative w-full h-full object-contain">
+      <div className="relative w-full h-full overflow-hidden">
         <MediaPreview media={attachments[0]} />
       </div>
     );
@@ -71,19 +71,9 @@ export default function PostMediaGallery({ attachments }: PostMediaGalleryProps)
         <ChevronRight className="size-6" />
       </button>
 
-      {/* Pagination Dots */}
-      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-2 z-10">
-        {attachments.map((_, index) => (
-          <button
-            key={index}
-            onClick={() => emblaApi && emblaApi.scrollTo(index)}
-            className={cn(
-              "w-2 h-2 rounded-full transition-colors",
-              index === selectedIndex ? "bg-white" : "bg-white/50 hover:bg-white"
-            )}
-            aria-label={`Go to slide ${index + 1}`}
-          />
-        ))}
+      {/* Counter */}
+      <div className="absolute top-4 right-4 bg-black/70 text-white px-2 py-1 rounded text-sm z-10 transition-all opacity-50 group-hover:opacity-100">
+        {selectedIndex + 1} / {attachments.length}
       </div>
     </div>
   );
@@ -95,7 +85,7 @@ interface MediaPreviewProps {
 
 function MediaPreview({ media }: MediaPreviewProps) {
   return (
-    <div className="relative w-full h-full overflow-hidden group">
+    <div className="relative w-full h-full overflow-hidden">
       {media.type === "IMAGE" && (
         <>
           {/* Blurred scaled background Image */}
