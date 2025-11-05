@@ -19,6 +19,7 @@ export function useSubmitCommentMutation(postId: string) {
       const queryKey: QueryKey = ["comments", postId];
 
       await queryClient.cancelQueries({ queryKey });
+      queryClient.invalidateQueries({ queryKey: ["post-feed"] });
 
       queryClient.setQueryData<InfiniteData<CommentsPage, string | null>>(
         queryKey,
@@ -74,6 +75,7 @@ export function useDeleteCommentMutation() {
       const queryKey: QueryKey = ["comments", deletedComment.postId];
 
       await queryClient.cancelQueries({ queryKey });
+      queryClient.invalidateQueries({ queryKey: ["post-feed"] });
 
       queryClient.setQueryData<InfiniteData<CommentsPage, string | null>>(
         queryKey,

@@ -1,12 +1,11 @@
 "use client";
 
-import { validateRequest } from "@/auth";
 import { Button } from "@/components/ui/button";
 import PostEditorDialog from "@/components/posts/editor/PostEditorDialog";
 import UserButton from "@/components/UserButton";
 import { Bookmark, Home, Search, Users, UserCheck, User } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useSession } from "@/app/(main)/SessionProvider";
 import MessagesButton from "./MessagesButton";
 import NotificationsButton from "./NotificationsButton";
 
@@ -15,26 +14,15 @@ interface MenuBarProps {
 }
 
 export default function MenuBar({ className }: MenuBarProps) {
-  const [username, setUsername] = useState<string>("");
-
-  useEffect(() => {
-    const getCurrentUser = async () => {
-      const res = await fetch("/api/users/me");
-      if (res.ok) {
-        const user = await res.json();
-        setUsername(user.username);
-      }
-    };
-    getCurrentUser();
-  }, []);
+  const { user } = useSession();
 
   return (
     <div className={className}>
       <div className="mb-3 flex items-center gap-3 rounded-full bg-gray-900 p-2 sm:mb-5 sm:rounded-2xl sm:bg-transparent sm:p-0">
         <UserButton />
         <div className="hidden flex-col sm:flex">
-          <span className="font-bold">User</span>
-          <span className="text-sm text-gray-500">@user</span>
+          <span className="font-bold">{user.displayName}</span>
+          <span className="text-sm text-gray-500">@{user.username}</span>
         </div>
       </div>
 
@@ -57,9 +45,9 @@ export default function MenuBar({ className }: MenuBarProps) {
       <Button variant="ghost" className="flex items-center justify-start gap-3" title="Bookmarks" asChild>
         <Link href="/bookmarks"><Bookmark /><span className="hidden lg:inline">Bookmarks</span></Link>
       </Button>
-      {username && (
+      {user && (
         <Button variant="ghost" className="flex items-center justify-start gap-3" title="Profile" asChild>
-          <Link href={`/users/${username}`}><User /><span className="hidden lg:inline">Profile</span></Link>
+          <Link href={`/users/${user.username}`}><User /><span className="hidden lg:inline">Profile</span></Link>
         </Button>
       )}
     </div>
