@@ -130,8 +130,8 @@ function MediaPreviews({ attachments }: MediaPreviewsProps) {
 
   if (attachments.length === 1) {
     return (
-      <div className="relative w-full h-96 md:h-[600px] rounded-lg overflow-hidden mt-2">
-        <MediaPreview media={attachments[0]} />
+      <div className="relative w-full rounded-lg overflow-hidden mt-2">
+        <MediaPreview media={attachments[0]} isSingle />
       </div>
     );
   }
@@ -158,7 +158,7 @@ function MediaPreviews({ attachments }: MediaPreviewsProps) {
   const scrollNext = useCallback(() => emblaApi && emblaApi.scrollNext(), [emblaApi]);
 
   return (
-    <div className="relative w-full h-96 md:h-[600px] rounded-lg overflow-hidden mt-2 group">
+    <div className="relative w-full h-[400px] md:h-[680px] rounded-lg overflow-hidden mt-2 group">
       <div className="h-full" ref={emblaRef}>
         <div className="flex h-full">
           {attachments.map((media, index) => (
@@ -195,9 +195,53 @@ function MediaPreviews({ attachments }: MediaPreviewsProps) {
 
 interface MediaPreviewProps {
   media: Media;
+  isSingle?: boolean;
 }
 
-function MediaPreview({ media }: MediaPreviewProps) {
+function MediaPreview({ media, isSingle = false }: MediaPreviewProps) {
+  if (isSingle) {
+    return (
+      <div className="relative w-full overflow-hidden">
+        {media.type === "IMAGE" && (
+          <>
+            {/* Blurred background (fill container, visible on sides if scaled) */}
+            <Image
+              src={media.url}
+              alt=""
+              fill
+              className="absolute inset-0 object-cover z-0 scale-200 blur-3xl opacity-70"
+              sizes="100vw"
+              priority={false}
+            />
+            {/* Main image: full width, auto height, max 680px scale down */}
+            <Image
+              src={media.url}
+              alt="Attachment"
+              width={0}
+              height={0}
+              sizes="100vw"
+              className="relative z-10 w-full h-auto object-contain max-h-[400px] md:max-h-[680px]"
+              priority={true}
+            />
+          </>
+        )}
+        {media.type === "VIDEO" && (
+          <video
+            src={media.url}
+            controls
+            className="relative w-full h-auto object-contain max-h-[400px] md:max-h-[680px]"
+          />
+        )}
+        {media.type !== "IMAGE" && media.type !== "VIDEO" && (
+          <div className="w-full h-48 flex items-center justify-center bg-gray-200 text-destructive">
+            Unsupported media type
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // For multiple (carousel or fixed)
   return (
     <div className="relative w-full h-full overflow-hidden">
       {media.type === "IMAGE" && (

@@ -36,11 +36,11 @@ export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
   const { postId } = await params;
-  const { user } = await validateRequest();
+  const { user: loggedInUser } = await validateRequest();
 
-  if (!user) return {};
+  if (!loggedInUser) return {};
 
-  const post = await getPost(postId, user.id);
+  const post = await getPost(postId, loggedInUser.id);
 
   return {
     title: `${post.user.displayName}: ${post.content.slice(0, 50)}...`,
@@ -49,9 +49,9 @@ export async function generateMetadata({
 
 export default async function Page({ params }: PageProps) {
   const { postId } = await params;
-  const { user } = await validateRequest();
+  const { user: loggedInUser } = await validateRequest();
 
-  if (!user) {
+  if (!loggedInUser) {
     return (
       <p className="text-destructive">
         You&apos;re not authorized to view this page.
@@ -59,7 +59,7 @@ export default async function Page({ params }: PageProps) {
     );
   }
 
-  const post = await getPost(postId, user.id);
+  const post = await getPost(postId, loggedInUser.id);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
@@ -70,24 +70,24 @@ export default async function Page({ params }: PageProps) {
         </Link>
       </div>
 
-      {/* Modal - 2/3 width, center */}
-      <div className="flex h-[90vh] w-2/3 flex-col rounded-lg bg-[#f5f5f5] shadow-lg dark:bg-[#212328]">
+      {/* Modal - dynamic height, max 90vh, center */}
+      <div className="flex max-h-[90vh] w-2/3 flex-col rounded-lg bg-[#f5f5f5] shadow-lg dark:bg-[#212328] overflow-hidden">
         {/* Content area with media and comments */}
         <div className="flex flex-1 min-h-0">
           {/* Left - Media */}
-          <div className="hidden w-1/2 items-center justify-center bg-black lg:flex relative">
+          <div className="hidden w-1/2 flex-col bg-black lg:flex relative overflow-y-auto">
             {!!post.attachments.length && (
               <PostMediaGallery attachments={post.attachments} />
             )}
             {!post.attachments.length && (
-              <div className="text-muted-foreground">No media</div>
+              <div className="text-muted-foreground p-5">No media</div>
             )}
           </div>
 
           {/* Right - Comments section */}
           <div className="flex flex-1 flex-col">
             {/* Content */}
-            <div className="flex-1 overflow-y-auto p-5 border-b border-borderstroke">
+            <div className="flex-1 overflow-y-auto p-5 border-b border-borderstroke min-h-0">
               <div className="space-y-3">
                 {/* Post content as first "comment" */}
                 {post.content && (
@@ -123,7 +123,7 @@ export default async function Page({ params }: PageProps) {
             </div>
 
             {/* Actions & Comment input */}
-            <div className="border-t border-borderstroke p-5 space-y-4">
+            <div className="border-t border-borderstroke p-5 space-y-4 shrink-0">
               <PostActions post={post} />
               <Suspense fallback={<Loader2 className="animate-spin" />}>
                 <CommentInput post={post} />

@@ -16,7 +16,7 @@ export default function PostMediaGallery({ attachments }: PostMediaGalleryProps)
 
   if (attachments.length === 1) {
     return (
-      <div className="relative w-full h-full overflow-hidden">
+      <div className="relative w-full overflow-hidden">
         <MediaPreview media={attachments[0]} />
       </div>
     );
@@ -44,11 +44,11 @@ export default function PostMediaGallery({ attachments }: PostMediaGalleryProps)
   const scrollNext = useCallback(() => emblaApi && emblaApi.scrollNext(), [emblaApi]);
 
   return (
-    <div className="relative w-full h-full overflow-hidden group">
-      <div className="h-full" ref={emblaRef}>
-        <div className="flex h-full">
+    <div className="relative w-full overflow-hidden group">
+      <div ref={emblaRef}>
+        <div className="flex">
           {attachments.map((media, index) => (
-            <div key={index} className="relative min-w-0 flex-[0_0_100%] h-full">
+            <div key={index} className="relative flex-[0_0_100%]">
               <MediaPreview media={media} />
             </div>
           ))}
@@ -85,37 +85,39 @@ interface MediaPreviewProps {
 
 function MediaPreview({ media }: MediaPreviewProps) {
   return (
-    <div className="relative w-full h-full overflow-hidden">
+    <div className="relative w-full overflow-hidden">
       {media.type === "IMAGE" && (
         <>
           {/* Blurred scaled background Image */}
           <Image
             src={media.url}
             alt=""
-            fill
+            width={0}
+            height={0}
+            sizes="100vw"
             className="absolute inset-0 object-cover z-0 scale-200 blur-3xl opacity-70"
-            sizes="(max-width: 768px) 100vw, 600px"
             priority={false}
           />
           {/* Main image on top */}
-          <div className="relative z-10 w-full h-full flex items-center justify-center">
+          <div className="relative z-10 w-full">
             <Image
               src={media.url}
               alt="Attachment"
-              fill
-              className="object-contain w-full h-full max-w-full max-h-full"
-              sizes="(max-width: 768px) 100vw, 600px"
+              width={0}
+              height={0}
+              sizes="100vw"
+              className="w-full h-auto object-contain"
               priority={true}
             />
           </div>
         </>
       )}
       {media.type === "VIDEO" && (
-        <div className="relative w-full h-full z-10 flex items-center justify-center">
+        <div className="relative w-full z-10">
           <video
             src={media.url}
             controls
-            className="w-full h-full object-contain max-w-full max-h-full"
+            className="w-full h-auto object-contain"
           />
         </div>
       )}
