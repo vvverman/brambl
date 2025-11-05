@@ -1,6 +1,7 @@
 "use client";
 
 import { useSession } from "@/app/(main)/SessionProvider";
+import Link from "next/link";
 
 interface Message {
   id: string;
@@ -40,8 +41,13 @@ export default function ChatMessages({ messages }: Props) {
                 }}
               >
                 {!isOwnMessage && (
-                  <div className="font-semibold text-sm mb-1">
-                    {msg.sender.displayName || msg.sender.username}
+                  <div className="mb-1">
+                    <Link
+                      href={`/users/${msg.sender.username}`}
+                      className="font-semibold text-sm hover:underline underline-offset-2"
+                    >
+                      @{msg.sender.username}
+                    </Link>
                   </div>
                 )}
                 <div className="text-sm">{msg.content}</div>

@@ -45,7 +45,12 @@ export default function Post({ post }: PostProps) {
             <div className="flex-1 min-w-0 flex flex-col gap-1">
               {/* Username + date row */}
               <div className="flex items-center gap-2 text-sm leading-none">
-                <span className="font-bold">@{post.user.username}</span>
+                <Link
+                  href={`/users/${post.user.username}`}
+                  className="font-bold hover:underline underline-offset-2"
+                >
+                  @{post.user.username}
+                </Link>
                 <Link
                   href={`/posts/${post.id}`}
                   className="text-muted-foreground hover:underline"

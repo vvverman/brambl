@@ -73,7 +73,12 @@ export default function TrendsSidebar() {
                 </Link>
                 <div className="flex-1 min-w-0">
                   <div className="flex gap-1">
-                    <span className="font-bold text-xs">@{msg.user.username}</span>
+                    <Link 
+                      href={`/users/${msg.user.username}`}
+                      className="font-bold text-xs hover:underline underline-offset-2"
+                    >
+                      @{msg.user.username}
+                    </Link>
                     <span className="text-muted-foreground text-xs">
                       {formatRelativeDate(new Date(msg.createdAt))}
                     </span>
