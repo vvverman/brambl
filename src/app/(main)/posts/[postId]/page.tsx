@@ -1,5 +1,6 @@
 import { validateRequest } from "@/auth";
 import PostActions from "@/components/posts/PostActions";
+import PostMediaGallery from "@/components/posts/PostMediaGallery";
 import Comments from "@/components/comments/Comments";
 import CommentInput from "@/components/comments/CommentInput";
 import Linkify from "@/components/Linkify";
@@ -10,7 +11,6 @@ import { getPostDataInclude } from "@/lib/types";
 import { Loader2, X } from "lucide-react";
 import { formatRelativeDate } from "@/lib/utils";
 import { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
@@ -60,7 +60,6 @@ export default async function Page({ params }: PageProps) {
   }
 
   const post = await getPost(postId, user.id);
-  const firstMedia = post.attachments[0];
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
@@ -76,37 +75,49 @@ export default async function Page({ params }: PageProps) {
         {/* Content area with media and comments */}
         <div className="flex flex-1 min-h-0">
           {/* Left - Media */}
-          <div className="hidden w-1/2 items-center justify-center bg-black lg:flex">
-            {firstMedia ? (
-              firstMedia.type === "IMAGE" ? (
-                <Image
-                  src={firstMedia.url}
-                  alt="Post image"
-                  width={800}
-                  height={800}
-                  className="h-full w-full object-contain"
-                />
-              ) : (
-                <video
-                  src={firstMedia.url}
-                  className="h-full w-full object-contain"
-                />
-              )
-            ) : (
+          <div className="hidden w-1/2 items-center justify-center bg-black lg:flex relative">
+            {!!post.attachments.length && (
+              <PostMediaGallery attachments={post.attachments} />
+            )}
+            {!post.attachments.length && (
               <div className="text-muted-foreground">No media</div>
             )}
           </div>
 
           {/* Right - Comments section */}
-          {/* Right - Comments section */}
           <div className="flex flex-1 flex-col">
             {/* Content */}
             <div className="flex-1 overflow-y-auto p-5 border-b border-borderstroke">
+              <div className="space-y-3">
+                {/* Post content as first "comment" */}
+                {post.content && (
+                  <div className="p-4 border rounded-lg bg-muted/50">
+                    <div className="flex items-start gap-3">
+                      <UserTooltip user={post.user}>
+                        <Link href={`/users/${post.user.username}`}>
+                          <UserAvatar avatarUrl={post.user.avatarUrl} size={40} />
+                        </Link>
+                      </UserTooltip>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 mb-2">
+                          <span className="font-bold">@{post.user.username}</span>
+                          <span className="text-sm text-muted-foreground">
+                            {formatRelativeDate(post.createdAt)}
+                          </span>
+                        </div>
+                        <Linkify>
+                          <p className="whitespace-pre-line break-words text-sm leading-snug">
+                            {post.content}
+                          </p>
+                        </Linkify>
+                      </div>
+                    </div>
+                  </div>
+                )}
 
-              {/* All comments */}
-              <div className="pt-0 space-y-3">
+                {/* All comments */}
                 <Suspense fallback={<Loader2 className="animate-spin" />}>
-                  <Comments post={post} fullView showPostAsFirstItem={Boolean(post.content)} />
+                  <Comments post={post} fullView showPostAsFirstItem={false} />
                 </Suspense>
               </div>
             </div>
