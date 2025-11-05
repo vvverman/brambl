@@ -13,6 +13,7 @@ interface PostMediaGalleryProps {
 }
 
 export default function PostMediaGallery({ attachments, className = "" }: PostMediaGalleryProps) {
+  const [maxAllowed, setMaxAllowed] = useState(680);
   if (attachments.length === 0) return null;
 
   if (attachments.length === 1) {
@@ -28,6 +29,16 @@ export default function PostMediaGallery({ attachments, className = "" }: PostMe
   const [imageHeights, setImageHeights] = useState<number[]>([]);
   const [maxHeight, setMaxHeight] = useState(0);
   const [measured, setMeasured] = useState(false);
+
+  // Responsive max allowed height
+  useEffect(() => {
+    const updateMax = () => {
+      setMaxAllowed(window.innerWidth >= 768 ? 680 : 400);
+    };
+    updateMax();
+    window.addEventListener("resize", updateMax);
+    return () => window.removeEventListener("resize", updateMax);
+  }, []);
 
   useEffect(() => {
     if (!emblaApi) return;
@@ -48,10 +59,11 @@ export default function PostMediaGallery({ attachments, className = "" }: PostMe
   useEffect(() => {
     if (imageHeights.length === attachments.length && imageHeights.every(h => h > 0)) {
       const newMax = Math.max(...imageHeights);
-      setMaxHeight(newMax);
+      const effectiveHeight = Math.min(newMax, maxAllowed);
+      setMaxHeight(effectiveHeight);
       setMeasured(true);
     }
-  }, [imageHeights, attachments.length]);
+  }, [imageHeights, attachments.length, maxAllowed]);
 
   const handleImageLoad = useCallback((index: number, height: number) => {
     setImageHeights(prev => {
