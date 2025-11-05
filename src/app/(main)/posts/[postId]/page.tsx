@@ -77,7 +77,7 @@ export default async function Page({ params }: PageProps) {
           {/* Left - Media */}
           <div className="hidden w-1/2 flex-col bg-black lg:flex relative overflow-y-auto">
             {!!post.attachments.length && (
-              <PostMediaGallery attachments={post.attachments} />
+              <PostMediaGallery attachments={post.attachments} className="rounded-none mt-0" />
             )}
             {!post.attachments.length && (
               <div className="text-muted-foreground p-5">No media</div>
