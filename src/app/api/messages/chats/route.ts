@@ -9,14 +9,18 @@ export async function GET() {
 
     const chats = await prisma.conversation.findMany({
       where: {
-        participants: {
-          some: { id: user.id },
+        users: {
+          some: { userId: user.id },
         },
       },
       include: {
-        participants: {
-          where: { id: { not: user.id } },
-          select: { id: true, username: true, displayName: true, avatarUrl: true },
+        users: {
+          where: { userId: { not: user.id } },
+          include: {
+            user: {
+              select: { id: true, username: true, displayName: true, avatarUrl: true },
+            },
+          },
         },
         messages: {
           take: 1,
@@ -27,7 +31,13 @@ export async function GET() {
       orderBy: { updatedAt: "desc" },
     });
 
-    return NextResponse.json(chats);
+    const formatted = chats.map((chat) => ({
+      id: chat.id,
+      participants: chat.users.map((u) => u.user),
+      messages: chat.messages,
+    }));
+
+    return NextResponse.json(formatted);
   } catch (error) {
     console.error(error);
     return NextResponse.json({ error: "Internal error" }, { status: 500 });
