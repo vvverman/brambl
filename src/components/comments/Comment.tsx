@@ -4,6 +4,7 @@ import { formatRelativeDate } from "@/lib/utils";
 import Link from "next/link";
 import UserAvatar from "../UserAvatar";
 import UserTooltip from "../UserTooltip";
+import Linkify from "../Linkify";
 import CommentMoreButton from "./CommentMoreButton";
 
 interface CommentProps {
@@ -36,7 +37,9 @@ export default function Comment({ comment, fullView }: CommentProps) {
               {formatRelativeDate(comment.createdAt)}
             </span>
           </div>
-          <p className="mt-1">{comment.content}</p>
+          <p className="mt-1">
+            <Linkify>{comment.content}</Linkify>
+          </p>
         </div>
         {comment.user.id === user.id && (
           <CommentMoreButton
@@ -71,7 +74,9 @@ export default function Comment({ comment, fullView }: CommentProps) {
             {formatRelativeDate(comment.createdAt)}
           </span>
         </div>
-        <div className="text-muted-foreground">{comment.content}</div>
+        <div className="text-muted-foreground">
+          <Linkify>{comment.content}</Linkify>
+        </div>
       </div>
       {comment.user.id === user.id && (
         <CommentMoreButton
