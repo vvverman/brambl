@@ -141,7 +141,9 @@ export default function Comments({ post, fullView, showPostAsFirstItem }: Commen
                 {formatRelativeDate(lastComment.createdAt)}
               </span>
             </div>
-            <p className="mt-1 text-muted-foreground">{lastComment.content}</p>
+            <p className="mt-1 text-muted-foreground">
+              <Linkify>{lastComment.content}</Linkify>
+            </p>
           </div>
         </div>
       )}
