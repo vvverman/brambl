@@ -17,13 +17,18 @@ export async function POST(req: NextRequest) {
     const existingChat = await prisma.conversation.findFirst({
       where: {
         AND: [
-          { participants: { some: { id: user.id } } },
-          { participants: { some: { id: participantId } } },
+          { users: { some: { userId: user.id } } },
+          { users: { some: { userId: participantId } } },
         ],
       },
       include: {
-        participants: {
-          select: { id: true, username: true, displayName: true, avatarUrl: true },
+        users: {
+          where: { userId: { not: user.id } },
+          include: {
+            user: {
+              select: { id: true, username: true, displayName: true, avatarUrl: true },
+            },
+          },
         },
         messages: {
           take: 1,
@@ -34,19 +39,32 @@ export async function POST(req: NextRequest) {
     });
 
     if (existingChat) {
-      return NextResponse.json(existingChat);
+      const formatted = {
+        id: existingChat.id,
+        participants: existingChat.users.map((u) => u.user),
+        messages: existingChat.messages,
+      };
+      return NextResponse.json(formatted);
     }
 
     // Создаём новый чат
     const newChat = await prisma.conversation.create({
       data: {
-        participants: {
-          connect: [{ id: user.id }, { id: participantId }],
+        users: {
+          create: [
+            { userId: user.id },
+            { userId: participantId },
+          ],
         },
       },
       include: {
-        participants: {
-          select: { id: true, username: true, displayName: true, avatarUrl: true },
+        users: {
+          where: { userId: { not: user.id } },
+          include: {
+            user: {
+              select: { id: true, username: true, displayName: true, avatarUrl: true },
+            },
+          },
         },
         messages: {
           take: 1,
@@ -56,7 +74,13 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    return NextResponse.json(newChat);
+    const formatted = {
+      id: newChat.id,
+      participants: newChat.users.map((u) => u.user),
+      messages: newChat.messages,
+    };
+
+    return NextResponse.json(formatted);
   } catch (error) {
     console.error(error);
     return NextResponse.json({ error: "Internal error" }, { status: 500 });
