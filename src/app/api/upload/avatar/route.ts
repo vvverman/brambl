@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { getServerSession } from 'next-auth';
+import { validateRequest } from '@/auth';
 import { PutObjectCommand } from '@aws-sdk/client-s3';
 import { S3Client } from '@aws-sdk/client-s3';
-import { getAuthOptions } from '@/lib/auth';
 
 const s3 = new S3Client({
   region: process.env.VK_CLOUD_REGION || 'ru-central1',
@@ -17,9 +16,9 @@ const s3 = new S3Client({
 const BUCKET_NAME = process.env.VK_CLOUD_BUCKET_NAME!;
 
 export async function POST(req: NextRequest) {
-  const session = await getServerSession(getAuthOptions());
+  const { user } = await validateRequest();
 
-  if (!session?.user) {
+  if (!user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
@@ -35,7 +34,7 @@ export async function POST(req: NextRequest) {
     const buffer = Buffer.from(arrayBuffer);
 
     const fileExtension = file.name.split('.').pop() || 'jpg';
-    const key = `avatars/${session.user.id}.${fileExtension}`;
+    const key = `avatars/${user.id}.${fileExtension}`;
 
     const params = {
       Bucket: BUCKET_NAME,
@@ -50,7 +49,7 @@ export async function POST(req: NextRequest) {
     const publicUrl = `https://${BUCKET_NAME}.${process.env.VK_CLOUD_ENDPOINT}/${key}`;
 
     await prisma.user.update({
-      where: { id: session.user.id },
+      where: { id: user.id },
       data: { avatarUrl: publicUrl },
     });
 
