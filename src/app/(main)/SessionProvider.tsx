@@ -1,11 +1,23 @@
 "use client";
 
-import { Session, User } from "lucia";
 import React, { createContext, useContext } from "react";
 
 interface SessionContext {
-  user: User;
-  session: Session;
+  user: {
+    id: string;
+    email?: string;
+    name?: string;
+    image?: string;
+    displayName?: string;
+    username?: string;
+    emailVerified?: boolean;
+  } | null;
+  session: {
+    token: string;
+    expiresAt: Date;
+    ipAddress?: string;
+    userAgent?: string;
+  } | null;
 }
 
 const SessionContext = createContext<SessionContext | null>(null);

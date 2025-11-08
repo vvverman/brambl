@@ -1,0 +1,10 @@
+import { betterAuth } from "better-auth";
+import { prisma } from "better-auth/adapters/prisma";
+import db from "./lib/prisma";
+
+export const { auth, handlers } = betterAuth({
+  adapter: prisma(db),
+  providers: [
+    // Providers will be configured here
+  ],
+});

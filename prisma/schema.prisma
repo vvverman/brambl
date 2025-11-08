@@ -1,3 +1,4 @@
+
 generator client {
   provider        = "prisma-client-js"
   previewFeatures = ["fullTextSearch"]
@@ -5,14 +6,16 @@ generator client {
 
 datasource db {
   provider  = "postgresql"
-  url       = env("POSTGRES_PRISMA_URL") // uses connection pooling
-  directUrl = env("POSTGRES_URL_NON_POOLING") // uses a direct connection
+  url       = env("POSTGRES_PRISMA_URL")
+  // uses connection pooling
+  directUrl = env("POSTGRES_URL_NON_POOLING")
+  // uses a direct connection
 }
 
 model User {
   id                    String               @id
-  username              String               @unique
-  displayName           String
+  username              String?              @unique
+  displayName           String?
   email                 String?              @unique
   passwordHash          String?
   googleId              String?              @unique
@@ -33,6 +36,12 @@ model User {
   createdAt     DateTime        @default(now())
   GlobalMessage GlobalMessage[]
 
+  name          String
+  emailVerified Boolean   @default(false)
+  image         String?
+  updatedAt     DateTime  @default(now()) @updatedAt
+  accounts      Account[]
+
   @@map("users")
 }
 
@@ -42,7 +51,14 @@ model Session {
   expiresAt DateTime
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  token     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+
   @@map("sessions")
+  @@unique([token])
 }
 
 model Follow {
@@ -194,4 +210,34 @@ model GlobalMessage {
   createdAt DateTime @default(now())
 
   @@map("global_messages")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @default(now()) @updatedAt
+
+  @@map("verification")
 }
