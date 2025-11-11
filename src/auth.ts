@@ -13,6 +13,21 @@ export const auth = betterAuth({
   baseURL: process.env.BETTER_AUTH_URL!,
   trustedOrigins: ["http://localhost:8080"],
   
+  user: {
+    additionalFields: {
+      username: {
+        type: "string",
+        required: false,
+        input: true,
+      },
+      displayName: {
+        type: "string",
+        required: false,
+        input: true,
+      },
+    },
+  },
+  
   plugins: [
     genericOAuth({
       config: [
@@ -31,6 +46,7 @@ export const auth = betterAuth({
               email: profile.email,
               name: profile.name,
               username: username,
+              displayName: profile.name,
               emailVerified: profile.email_verified,
               image: profile.picture,
             };
