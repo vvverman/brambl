@@ -5,7 +5,6 @@ import { cn } from "@/lib/utils";
 import Link from "next/link";
 import UserAvatar from "../UserAvatar";
 import UserTooltip from "../UserTooltip";
-import PostMediaGallery from "./PostMediaGallery";
 import LikeButton from "./LikeButton";
 import BookmarkButton from "./BookmarkButton";
 import PostMoreButton from "./PostMoreButton";
@@ -20,13 +19,8 @@ export default function PostCard({ post }: PostCardProps) {
   const { user } = useSession();
   const aspectRatio = post.aspectRatio || "VERTICAL_9_16";
 
-  // Mobile: всегда 9:16
-  // Desktop: зависит от aspectRatio
   const getCardClass = () => {
-    // Mobile (всегда 9:16)
     const mobileClass = "aspect-[9/16]";
-
-    // Desktop
     switch (aspectRatio) {
       case "VERTICAL_9_16":
         return cn(mobileClass, "sm:aspect-[9/16]");
@@ -43,15 +37,11 @@ export default function PostCard({ post }: PostCardProps) {
     }
   };
 
-  // Ограничение строк текста
   const getTextClass = () => {
-    // Mobile: всегда обрезаем чтобы влезло в 9:16
     const mobileClass = "line-clamp-6";
-
-    // Desktop
     switch (aspectRatio) {
       case "VERTICAL_9_16":
-        return "hidden sm:hidden"; // Текст не виден
+        return "hidden sm:hidden";
       case "HORIZONTAL_4_3":
       case "SQUARE_1_1":
         return cn(mobileClass, "sm:line-clamp-4");
@@ -63,12 +53,13 @@ export default function PostCard({ post }: PostCardProps) {
     }
   };
 
+  const cover = post.attachments.length ? post.attachments[0] : null;
+
   return (
     <article className={cn(
       "group/post relative overflow-hidden rounded-2xl bg-card border border-borderstroke",
       getCardClass()
     )}>
-      {/* Слой-ссылка на пост, перекрывающий всю карточку */}
       <Link
         href={`/posts/${post.id}`}
         className="absolute inset-0 z-20"
@@ -76,19 +67,19 @@ export default function PostCard({ post }: PostCardProps) {
         tabIndex={-1}
       />
 
-      {/* Media */}
-      {!!post.attachments.length && aspectRatio !== "TEXT_ONLY" && (
-        <div className="absolute inset-0">
-          <PostMediaGallery attachments={post.attachments} />
-        </div>
+      {/* Обложка */}
+      {cover && (
+        <img
+          src={cover.url}
+          alt="Обложка поста"
+          className="w-full h-auto rounded-lg object-cover"
+        />
       )}
 
-      {/* Overlay Gradient */}
+      {/* Градиент и контент */}
       <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-black/80 z-10" />
 
-      {/* Content */}
       <div className="relative z-30 flex flex-col justify-between h-full p-4 text-white pointer-events-none">
-        {/* Header */}
         <div className="flex items-center gap-2 pointer-events-auto">
           <UserTooltip user={post.user}>
             <Link href={`/users/${post.user.username}`} className="relative z-40">
@@ -103,16 +94,12 @@ export default function PostCard({ post }: PostCardProps) {
           </div>
         </div>
 
-        {/* Text Content */}
         {aspectRatio !== "VERTICAL_9_16" && (
           <div className={cn("mt-auto pointer-events-none", getTextClass())}>
-            <p className="text-sm leading-snug">
-              {post.content}
-            </p>
+            <p className="text-sm leading-snug">{post.content}</p>
           </div>
         )}
 
-        {/* Actions и три точки справа снизу */}
         <div className="flex items-center justify-between mt-2 pointer-events-auto z-40 relative">
           <div className="flex items-center gap-4">
             <LikeButton
