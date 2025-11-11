@@ -1,4 +1,5 @@
 import { betterAuth } from "better-auth";
+import { genericOAuth } from "better-auth/plugins";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { headers } from "next/headers";
 import { cache } from "react";
@@ -8,17 +9,36 @@ export const auth = betterAuth({
   database: prismaAdapter(prisma, {
     provider: "postgresql",
   }),
-  secret: process.env.BETTER_AUTH_SECRET,
-  baseURL: process.env.BETTER_AUTH_URL,
-  socialProviders: {
-    google: {
-      clientId: process.env.GOOGLE_CLIENT_ID!,
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
-      redirectOnSignIn: (user) => {
-        return user.username ? "/" : "/onboarding";
-      },
-    },
-  },
+  secret: process.env.BETTER_AUTH_SECRET!,
+  baseURL: process.env.BETTER_AUTH_URL!,
+  trustedOrigins: ["http://localhost:8080"],
+  
+  plugins: [
+    genericOAuth({
+      config: [
+        {
+          providerId: "google",
+          clientId: process.env.GOOGLE_CLIENT_ID!,
+          clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+          authorizationUrl: "https://accounts.google.com/o/oauth2/v2/auth",
+          tokenUrl: "https://oauth2.googleapis.com/token",
+          userInfoUrl: "https://www.googleapis.com/oauth2/v3/userinfo",
+          scopes: ["openid", "email", "profile"],
+          mapProfileToUser: (profile: any) => {
+            const username = profile.email.split('@')[0];
+            return {
+              id: profile.sub,
+              email: profile.email,
+              name: profile.name,
+              username: username,
+              emailVerified: profile.email_verified,
+              image: profile.picture,
+            };
+          },
+        },
+      ],
+    }),
+  ],
 });
 
 export const validateRequest = cache(async () => {
