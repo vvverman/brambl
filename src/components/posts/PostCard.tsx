@@ -16,6 +16,8 @@ interface PostCardProps {
 }
 
 export default function PostCard({ post }: PostCardProps) {
+  console.log("post:", post);
+
   const { user } = useSession();
   const aspectRatio = post.aspectRatio || "VERTICAL_9_16";
 
@@ -53,7 +55,7 @@ export default function PostCard({ post }: PostCardProps) {
     }
   };
 
-  const cover = post.attachments.length ? post.attachments[0] : null;
+  const cover = post.coverUrl ? { url: post.coverUrl } : post.attachments.length > 0 ? post.attachments[0] : null;
 
   return (
     <article className={cn(
