@@ -23,7 +23,7 @@ export default async function Layout({
         <Sidebar className="sticky top-0 hidden h-screen w-[275px] flex-none  px-5 py-5 sm:block" />
         
         {/* Main - весь остальной контент */}
-        <main className="flex-1">
+        <main className="flex-1 pr-5">
           {children}
         </main>
 
