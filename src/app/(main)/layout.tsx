@@ -13,6 +13,13 @@ export default async function Layout({
 
   if (!session.user) redirect("/login");
 
+  // DEBUG: логируем что приходит
+
+  // Если profileCompleted не заполнен - редирект на setup-profile
+  if (!session.user.profileCompleted) {
+    redirect("/setup-profile");
+  }
+
   return (
     <SessionProvider value={session}>
       <div className="flex min-h-screen flex-col">

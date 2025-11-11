@@ -7,7 +7,7 @@ export default function OAuthSignInButton() {
   const handleSignIn = async () => {
     await signIn.social({
       provider: "google",
-      callbackURL: "/",
+      callbackURL: "/setup-profile",
     });
   };
 

@@ -43,6 +43,11 @@ export const auth = betterAuth({
         required: false,
         input: true,
       },
+      profileCompleted: {
+        type: "boolean",
+        required: false,
+        input: false,
+      },
     },
   },
   

@@ -42,6 +42,8 @@ model User {
   updatedAt     DateTime  @default(now()) @updatedAt
   accounts      Account[]
 
+  profileCompleted  Boolean  @default(false)
+
   @@map("users")
 }
 

@@ -8,7 +8,7 @@ export default function GoogleSignInButton() {
     console.log("Clicked");
     await signIn.social({
       provider: "google",
-      callbackURL: "/",
+      callbackURL: "/setup-profile",
     });
   };
 
