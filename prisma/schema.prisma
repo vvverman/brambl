@@ -21,7 +21,8 @@ model User {
   googleId              String?              @unique
   avatarUrl             String?
   bio                   String?
-  sessions              Session[]
+  sessions       Session[]
+  profileCompleted Boolean @default(false)
   posts                 Post[]
   following             Follow[]             @relation("Following")
   followers             Follow[]             @relation("Followers")
@@ -42,7 +43,6 @@ model User {
   updatedAt     DateTime  @default(now()) @updatedAt
   accounts      Account[]
 
-  profileCompleted  Boolean  @default(false)
 
   @@map("users")
 }
@@ -123,6 +123,8 @@ model Post {
   bookmarks           Bookmark[]
   comments            Comment[]
   linkedNotifications Notification[]
+
+  aspectRatio AspectRatio @default(VERTICAL_9_16)
 
   createdAt DateTime @default(now())
 
@@ -242,4 +244,12 @@ model Verification {
   updatedAt  DateTime @default(now()) @updatedAt
 
   @@map("verification")
+}
+
+enum AspectRatio {
+  VERTICAL_9_16
+  HORIZONTAL_4_3
+  SQUARE_1_1
+  VERTICAL_3_4
+  TEXT_ONLY
 }

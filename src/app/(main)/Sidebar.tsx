@@ -13,7 +13,7 @@ interface MenuBarProps {
   className?: string;
 }
 
-export default function MenuBar({ className }: MenuBarProps) {
+export default function Sidebar({ className }: MenuBarProps) {
   const { user } = useSession();
 
   return (
