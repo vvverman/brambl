@@ -5,6 +5,24 @@ import { headers } from "next/headers";
 import { cache } from "react";
 import prisma from "./lib/prisma";
 
+async function generateUniqueUsername(baseUsername: string): Promise<string> {
+  let username = baseUsername;
+  let counter = 0;
+  
+  while (true) {
+    const existing = await prisma.user.findUnique({
+      where: { username },
+    });
+    
+    if (!existing) {
+      return username;
+    }
+    
+    counter++;
+    username = `${baseUsername}${counter}`;
+  }
+}
+
 export const auth = betterAuth({
   database: prismaAdapter(prisma, {
     provider: "postgresql",
@@ -39,8 +57,10 @@ export const auth = betterAuth({
           tokenUrl: "https://oauth2.googleapis.com/token",
           userInfoUrl: "https://www.googleapis.com/oauth2/v3/userinfo",
           scopes: ["openid", "email", "profile"],
-          mapProfileToUser: (profile: any) => {
-            const username = profile.email.split('@')[0];
+          mapProfileToUser: async (profile: any) => {
+            const baseUsername = profile.email.split('@')[0];
+            const username = await generateUniqueUsername(baseUsername);
+            
             return {
               id: profile.sub,
               email: profile.email,
