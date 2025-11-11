@@ -38,6 +38,8 @@ export default function SetupProfileForm({ initialUsername, initialDisplayName }
       setError(result.error);
       setLoading(false);
     } else {
+      // Обновляем роутер чтобы перечитать сессию
+      router.refresh();
       router.push("/");
     }
   };

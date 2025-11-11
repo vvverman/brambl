@@ -9,7 +9,10 @@ export default async function SetupProfilePage() {
     redirect("/login");
   }
 
-  // НЕ редиректим если profileCompleted = true, пусть layout это делает
+  // Если профиль уже заполнен — редирект на главную
+  if (user.profileCompleted) {
+    redirect("/");
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-background">

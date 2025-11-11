@@ -63,6 +63,24 @@ export const auth = betterAuth({
           userInfoUrl: "https://www.googleapis.com/oauth2/v3/userinfo",
           scopes: ["openid", "email", "profile"],
           mapProfileToUser: async (profile: any) => {
+            // Проверяем, существует ли пользователь
+            const existingUser = await prisma.user.findUnique({
+              where: { email: profile.email },
+            });
+
+            // Если пользователь уже есть — НЕ обновляем username и displayName
+            if (existingUser) {
+              return {
+                id: profile.sub,
+                email: profile.email,
+                name: profile.name,
+                emailVerified: profile.email_verified,
+                image: profile.picture,
+                // НЕ отправляем username и displayName — оставляем существующие
+              };
+            }
+
+            // Новый пользователь — генерируем username
             const baseUsername = profile.email.split('@')[0];
             const username = await generateUniqueUsername(baseUsername);
             
@@ -101,8 +119,28 @@ export const validateRequest = cache(async () => {
       return { user: null, session: null };
     }
 
+    // ВАЖНО: перечитываем пользователя из БД, чтобы получить актуальный profileCompleted
+    const dbUser = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: {
+        id: true,
+        username: true,
+        displayName: true,
+        profileCompleted: true,
+        email: true,
+        avatarUrl: true,
+      },
+    });
+
+    if (!dbUser) {
+      return { user: null, session: null };
+    }
+
     return {
-      user: session.user,
+      user: {
+        ...session.user,
+        profileCompleted: dbUser.profileCompleted,
+      },
       session: session.session,
     };
   } catch (error) {

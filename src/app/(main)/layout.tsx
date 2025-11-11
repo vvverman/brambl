@@ -13,8 +13,6 @@ export default async function Layout({
 
   if (!session.user) redirect("/login");
 
-  // DEBUG: логируем что приходит
-
   // Если profileCompleted не заполнен - редирект на setup-profile
   if (!session.user.profileCompleted) {
     redirect("/setup-profile");
