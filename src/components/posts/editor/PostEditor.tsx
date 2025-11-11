@@ -7,7 +7,7 @@ import Placeholder from "@tiptap/extension-placeholder";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { ImageIcon, Loader2, X } from "lucide-react";
-import { ClipboardEvent } from "react";
+import { ClipboardEvent, useState } from "react";
 import { useSubmitPostMutation } from "./mutations";
 import "./styles.css";
 import useMediaUpload from "./useMediaUpload";
@@ -21,6 +21,9 @@ export default function PostEditor({ onSuccess }: { onSuccess?: () => void } = {
     addAttachments,
     removeAttachment,
   } = useMediaUpload();
+
+  const [cover, setCover] = useState<File | null>(null);
+  const [coverPreview, setCoverPreview] = useState<string | null>(null);
 
   const editor = useEditor({
     extensions: [
@@ -44,10 +47,13 @@ export default function PostEditor({ onSuccess }: { onSuccess?: () => void } = {
       {
         content: input,
         mediaUrls: attachments.map((a) => a.url).filter(Boolean),
+        coverUrl: coverPreview || null,
       },
       {
         onSuccess: () => {
           editor?.commands.clearContent();
+          setCover(null);
+          setCoverPreview(null);
           onSuccess?.();
         },
       },
@@ -77,8 +83,50 @@ export default function PostEditor({ onSuccess }: { onSuccess?: () => void } = {
     input.click();
   };
 
+  const handleCoverClick = () => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.multiple = false;
+    input.accept = "image/*";
+    input.onchange = (e) => {
+      const file = ((e.target as HTMLInputElement).files || [])[0] || null;
+      if (file) {
+        setCover(file);
+        setCoverPreview(URL.createObjectURL(file));
+      }
+    };
+    input.click();
+  };
+
   return (
     <div className="flex flex-col gap-5 rounded-2xl bg-transparent p-5 shadow-sm transition">
+      {coverPreview && (
+        <div className="relative w-full h-60 rounded-lg overflow-hidden mb-4">
+          <img
+            src={coverPreview}
+            alt="Cover preview"
+            className="w-full h-full object-cover"
+          />
+          <button
+            onClick={() => {
+              setCover(null);
+              setCoverPreview(null);
+            }}
+            className="absolute top-2 right-2 rounded-full bg-destructive p-1 hover:bg-destructive/90"
+          >
+            <X className="size-4 text-white" />
+          </button>
+        </div>
+      )}
+
+      <button
+        onClick={handleCoverClick}
+        className="mb-4 rounded-md border border-dashed border-muted-foreground px-4 py-2 text-muted-foreground hover:bg-muted/10"
+        type="button"
+      >
+        {coverPreview ? "Изменить обложку" : "Добавить обложку (не обязательно)"}
+      </button>
+
       <div className="flex gap-5">
         <UserAvatar avatarUrl={user?.avatarUrl} />
         <div className="w-full">
@@ -133,7 +181,7 @@ export default function PostEditor({ onSuccess }: { onSuccess?: () => void } = {
             loading={mutation.isPending}
             disabled={input.length > 666 || (!input.trim() && attachments.filter(a => a.url).length === 0)}
           >
-            Post
+            Отправить
           </LoadingButton>
         </div>
       </div>
