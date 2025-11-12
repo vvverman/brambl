@@ -1,7 +1,6 @@
 "use client";
 
 import { PostData } from "@/lib/types";
-import { cn } from "@/lib/utils";
 import Link from "next/link";
 import UserAvatar from "../UserAvatar";
 import UserTooltip from "../UserTooltip";
@@ -15,13 +14,22 @@ interface PostCardProps {
   post: PostData;
 }
 
+const baseFont = "Roboto, sans-serif";
+
 export default function PostCard({ post }: PostCardProps) {
   const { user } = useSession();
 
   const coverUrl = post.coverUrl || (post.attachments.length > 0 ? post.attachments[0].url : null);
 
   return (
-    <article className="relative overflow-hidden rounded-2xl w-full bg-black flex flex-col">
+    <article
+      className="relative overflow-hidden rounded-2xl w-full flex flex-col bg-[hsl(var(--card))] text-[hsl(var(--card-foreground))]"
+      style={{
+        fontFamily: baseFont,
+        fontSize: "13px",
+        lineHeight: "17px",
+      }}
+    >
       <Link
         href={`/posts/${post.id}`}
         className="absolute inset-0 z-20"
@@ -29,9 +37,8 @@ export default function PostCard({ post }: PostCardProps) {
         tabIndex={-1}
       />
 
-      {/* Обложка по ширине */}
-      {!!coverUrl && (
-        <div className="relative w-full bg-black">
+      {coverUrl && (
+        <div className="relative w-full bg-[hsl(var(--card))] rounded-t-2xl">
           <img
             src={coverUrl}
             alt="Обложка поста"
@@ -39,39 +46,64 @@ export default function PostCard({ post }: PostCardProps) {
               width: "100%",
               height: "auto",
               display: "block",
-              borderTopLeftRadius: "1rem",
-              borderTopRightRadius: "1rem",
-              background: "#141414",
+              borderTopLeftRadius: "0.75rem",
+              borderTopRightRadius: "0.75rem",
             }}
             draggable={false}
           />
         </div>
       )}
 
-      {/* Контент снизу */}
-      <div className={cn(
-        "flex flex-col justify-end gap-3 w-full px-4 py-4",
-        "bg-black"
-      )}>
-        {/* Автор */}
-        <div className="flex items-center gap-3 mb-1">
-          <UserTooltip user={post.user}>
-            <Link href={`/users/${post.user.username}`} className="relative z-40">
-              <UserAvatar avatarUrl={post.user.avatarUrl} size={32} />
-            </Link>
-          </UserTooltip>
-          <div className="flex flex-col">
-            <span className="text-base font-semibold text-white">{post.user.displayName}</span>
-            <Link href={`/users/${post.user.username}`} className="font-semibold text-sm relative z-40 hover:underline text-white">
+      <div className="flex flex-col justify-end gap-3 w-full px-4 py-4 bg-[hsl(var(--card))] rounded-b-2xl">
+        <div className="flex flex-col mb-3">
+          <span
+            className="font-bold"
+            style={{
+              fontFamily: baseFont,
+              fontSize: "13px",
+              lineHeight: "17px",
+            }}
+          >
+            {post.user.displayName}
+          </span>
+          <div className="flex items-center gap-2 mt-1">
+            <UserTooltip user={post.user}>
+              <Link href={`/users/${post.user.username}`} className="relative z-40">
+                <UserAvatar avatarUrl={post.user.avatarUrl} size={24} />
+              </Link>
+            </UserTooltip>
+            <Link
+              href={`/users/${post.user.username}`}
+              className="relative z-40 hover:underline font-extralight"
+              style={{
+                fontFamily: baseFont,
+                fontSize: "13px",
+                lineHeight: "17px",
+              }}
+            >
               @{post.user.username}
             </Link>
           </div>
         </div>
-        {/* Текст поста */}
-        <div className="text-sm text-white line-clamp-6 break-words">{post.content}</div>
+        <div
+          className="break-words font-extralight"
+          style={{
+            fontFamily: baseFont,
+            fontSize: "13px",
+            lineHeight: "17px",
+          }}
+        >
+          {post.content}
+        </div>
 
-        {/* Панелька действий */}
-        <div className="flex items-center justify-between mt-3">
+        <div
+          className="flex items-center justify-between mt-3 font-extralight"
+          style={{
+            fontFamily: baseFont,
+            fontSize: "13px",
+            lineHeight: "17px",
+          }}
+        >
           <div className="flex items-center gap-4">
             <LikeButton
               postId={post.id}
@@ -82,7 +114,7 @@ export default function PostCard({ post }: PostCardProps) {
             />
             <div className="flex items-center gap-1">
               <MessageSquare className="size-5" />
-              <span className="text-sm">{post._count.comments}</span>
+              <span>{post._count.comments}</span>
             </div>
           </div>
           <div className="flex items-center gap-2">
