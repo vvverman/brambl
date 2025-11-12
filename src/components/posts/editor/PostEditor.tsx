@@ -65,30 +65,20 @@ export default function PostEditor({ onSuccess }: { onSuccess?: () => void } = {
 
   const onSubmit = async () => {
     try {
-      let finalCoverUrl = coverUrl;
+      let finalCoverUrl = coverUrl ?? "";
 
-      if (croppingImage && cropperRef) {
-        const canvas = cropperRef.getCanvas();
-        if (canvas) {
-          const blob = await new Promise<Blob | null>((resolve) =>
-            canvas.toBlob(resolve, "image/jpeg"),
-          );
-          if (blob) {
-            const file = new File([blob], "cover.jpeg", {
-              type: "image/jpeg",
-            });
-            finalCoverUrl = await uploadCoverFile(file);
-          }
-        }
+      const postData: any = {
+        content: input,
+        mediaUrls: attachments.map((a) => a.url).filter(Boolean),
+        theme: selectedTheme,
+      };
+
+      if (finalCoverUrl) {
+        postData.coverUrl = finalCoverUrl;
       }
 
       mutation.mutate(
-        {
-          content: input,
-          mediaUrls: attachments.map((a) => a.url).filter(Boolean),
-          coverUrl: finalCoverUrl,
-          theme: selectedTheme,
-        },
+        postData,
         {
           onSuccess: () => {
             editor?.commands.clearContent();
