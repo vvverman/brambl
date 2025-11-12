@@ -9,8 +9,9 @@ interface EditProfileButtonProps {
   user: UserData;
 }
 
-export default function EditProfileButton({ user }: EditProfileButtonProps) {
+export default function EditProfileButton({ user: initialUser }: EditProfileButtonProps) {
   const [showDialog, setShowDialog] = useState(false);
+  const [user, setUser] = useState(initialUser);
 
   return (
     <>
@@ -21,6 +22,7 @@ export default function EditProfileButton({ user }: EditProfileButtonProps) {
         user={user}
         open={showDialog}
         onOpenChange={setShowDialog}
+        onUserUpdate={setUser}
       />
     </>
   );

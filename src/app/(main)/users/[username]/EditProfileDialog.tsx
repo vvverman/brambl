@@ -27,7 +27,7 @@ import {
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Camera } from "lucide-react";
 import Image, { StaticImageData } from "next/image";
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import Resizer from "react-image-file-resizer";
 import { useUpdateProfileMutation } from "./mutations";
@@ -36,12 +36,14 @@ interface EditProfileDialogProps {
   user: UserData;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onUserUpdate?: (user: UserData) => void;
 }
 
 export default function EditProfileDialog({
   user,
   open,
   onOpenChange,
+  onUserUpdate,
 }: EditProfileDialogProps) {
   const form = useForm<UpdateUserProfileValues>({
     resolver: zodResolver(updateUserProfileSchema),
@@ -55,6 +57,12 @@ export default function EditProfileDialog({
 
   const [croppedAvatar, setCroppedAvatar] = useState<Blob | null>(null);
 
+  useEffect(() => {
+    if (!open) {
+      setCroppedAvatar(null);
+    }
+  }, [open]);
+
   async function onSubmit(values: UpdateUserProfileValues) {
     const newAvatarFile = croppedAvatar
       ? new File([croppedAvatar], `avatar_${user.id}.webp`)
@@ -66,13 +74,25 @@ export default function EditProfileDialog({
         avatar: newAvatarFile,
       },
       {
-        onSuccess: () => {
+        onSuccess: ({ updatedUser, newAvatarUrl }) => {
           setCroppedAvatar(null);
           onOpenChange(false);
+          if (onUserUpdate) {
+            onUserUpdate({
+              ...updatedUser,
+              avatarUrl: newAvatarUrl || updatedUser.avatarUrl,
+            });
+          }
         },
       },
     );
   }
+
+  const avatarSrc = croppedAvatar
+    ? URL.createObjectURL(croppedAvatar)
+    : user.avatarUrl
+    ? `${user.avatarUrl}?t=${Date.now()}`
+    : avatarPlaceholder;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -82,14 +102,7 @@ export default function EditProfileDialog({
         </DialogHeader>
         <div className="space-y-1.5">
           <Label>Avatar</Label>
-          <AvatarInput
-            src={
-              croppedAvatar
-                ? URL.createObjectURL(croppedAvatar)
-                : user.avatarUrl || avatarPlaceholder
-            }
-            onImageCropped={setCroppedAvatar}
-          />
+          <AvatarInput src={avatarSrc} onImageCropped={setCroppedAvatar} />
         </div>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
@@ -175,6 +188,7 @@ function AvatarInput({ src, onImageCropped }: AvatarInputProps) {
         className="group relative block"
       >
         <Image
+          key={src.toString()}
           src={src}
           alt="Avatar preview"
           width={150}
