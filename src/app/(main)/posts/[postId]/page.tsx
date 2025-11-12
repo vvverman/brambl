@@ -7,7 +7,7 @@ import Linkify from "@/components/Linkify";
 import UserAvatar from "@/components/UserAvatar";
 import UserTooltip from "@/components/UserTooltip";
 import prisma from "@/lib/prisma";
-import { getPostDataInclude } from "@/lib/types";
+import { getPostDataSelect } from "@/lib/types";
 import { Loader2, X } from "lucide-react";
 import { formatRelativeDate } from "@/lib/utils";
 import { Metadata } from "next";
@@ -24,7 +24,7 @@ const getPost = cache(async (postId: string, loggedInUserId: string) => {
     where: {
       id: postId,
     },
-    include: getPostDataInclude(loggedInUserId),
+    select: getPostDataSelect(loggedInUserId),
   });
 
   if (!post) notFound();

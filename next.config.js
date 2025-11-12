@@ -1,8 +1,14 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   images: {
-    domains: ['hb.vkcs.cloud'],
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: '**.hb.vkcs.cloud',
+      },
+    ],
   },
 };
 
 module.exports = nextConfig;
+

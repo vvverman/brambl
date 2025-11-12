@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { getPostDataInclude } from "@/lib/types";
+import { getPostDataSelect } from "@/lib/types";
 import prisma from "@/lib/prisma";
 
 export async function GET(
@@ -27,7 +27,7 @@ export async function GET(
         : where,
       orderBy: { createdAt: "desc" },
       take: 10,
-      include: getPostDataInclude(loggedInUserId || null),
+      select: getPostDataSelect(loggedInUserId || null),
     });
 
     console.log('Fetched posts:', posts.length, 'IDs:', posts.map(p => p.id));

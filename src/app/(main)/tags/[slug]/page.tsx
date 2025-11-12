@@ -1,6 +1,6 @@
 import { validateRequest } from "@/auth";
 import prisma from "@/lib/prisma";
-import { getPostDataInclude } from "@/lib/types";
+import { getPostDataSelect } from "@/lib/types";
 import Post from "@/components/posts/Post";
 import { Loader2 } from "lucide-react";
 import { Metadata } from "next";
@@ -19,7 +19,7 @@ const getPostsWithTag = cache(async (slug: string, loggedInUserId?: string) => {
       },
     },
     include: {
-      ...getPostDataInclude(loggedInUserId),
+      ...getPostDataSelect(loggedInUserId),
     },
     orderBy: {
       createdAt: "desc",

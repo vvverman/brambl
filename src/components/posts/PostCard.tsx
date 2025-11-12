@@ -55,7 +55,7 @@ export default function PostCard({ post }: PostCardProps) {
     }
   };
 
-  const cover = post.coverUrl ? { url: post.coverUrl } : post.attachments.length > 0 ? post.attachments[0] : null;
+  const coverUrl = post.coverUrl || (post.attachments.length > 0 ? post.attachments[0].url : null);
 
   return (
     <article className={cn(
@@ -70,12 +70,14 @@ export default function PostCard({ post }: PostCardProps) {
       />
 
       {/* Обложка */}
-      {cover && (
-        <img
-          src={cover.url}
-          alt="Обложка поста"
-          className="w-full h-full rounded-lg object-cover"
-        />
+      {coverUrl && (
+        <div style={{ position: "relative", zIndex: 1000, backgroundColor: "lightgray" }}>
+          <img
+            src={coverUrl}
+            alt="Обложка поста"
+            style={{ width: "100%", height: "auto", borderRadius: "0.5rem" }}
+          />
+        </div>
       )}
 
       {/* Градиент и контент */}
