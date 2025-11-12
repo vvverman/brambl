@@ -1,4 +1,3 @@
-
 generator client {
   provider        = "prisma-client-js"
   previewFeatures = ["fullTextSearch"]
@@ -42,7 +41,6 @@ model User {
   image         String?
   updatedAt     DateTime  @default(now()) @updatedAt
   accounts      Account[]
-
 
   @@map("users")
 }
@@ -113,7 +111,45 @@ model Message {
   @@map("messages")
 }
 
+enum Theme {
+  Творчество
+  Танцы
+  Развлечения
+  Юмор
+  Фитнес
+  Кулинария
+  DIY
+  Красота
+  Мода
+  Образование
+  Личное
+  Игры
+  Путешествия
+  Животные
+  Музыка
+  Спорт
+  Новости
+  Авто
+  Техника
+  Наука
+  Технологии
+  Экология
+  Духовное
+  Самопознание
+  Кино
+  Искусство
+  Мотивация
+  Психология
+  Литература
+  История
+  Общественное
+  Помощь
+  Разное
+}
+
 model Post {
+  coverUrl String?
+
   id                  String         @id @default(cuid())
   content             String
   userId              String
@@ -127,6 +163,8 @@ model Post {
   aspectRatio AspectRatio @default(VERTICAL_9_16)
 
   createdAt DateTime @default(now())
+
+  theme Theme
 
   @@map("posts")
 }
