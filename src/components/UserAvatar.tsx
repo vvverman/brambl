@@ -13,9 +13,11 @@ export default function UserAvatar({
   size,
   className,
 }: UserAvatarProps) {
+  const cacheBustedUrl = avatarUrl ? `${avatarUrl}?t=${Date.now()}` : avatarPlaceholder;
+
   return (
     <Image
-      src={avatarUrl || avatarPlaceholder}
+      src={cacheBustedUrl}
       alt="User avatar"
       width={size ?? 48}
       height={size ?? 48}
@@ -30,3 +32,4 @@ export default function UserAvatar({
     />
   );
 }
+
