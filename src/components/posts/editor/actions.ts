@@ -2,7 +2,7 @@
 
 import { validateRequest } from "@/auth";
 import prisma from "@/lib/prisma";
-import { getPostDataInclude } from "@/lib/types";
+import { getPostDataSelect } from "@/lib/types";
 import { z } from "zod";
 import { Theme } from "@prisma/client";
 
@@ -36,7 +36,7 @@ export async function submitPost(input: unknown) {
         })),
       },
     },
-    include: getPostDataInclude(user.id),
+    select: getPostDataSelect(user.id),
   });
 
   return newPost;

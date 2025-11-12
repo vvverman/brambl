@@ -29,39 +29,31 @@ export type UserData = Prisma.UserGetPayload<{
   select: ReturnType<typeof getUserDataSelect>;
 }>;
 
-export function getPostDataInclude(loggedInUserId: string) {
+export function getPostDataSelect(loggedInUserId: string) {
   return {
-    user: {
-      select: getUserDataSelect(loggedInUserId),
-    },
+    id: true,
+    coverUrl: true,
+    content: true,
+    createdAt: true,
+    aspectRatio: true,
+    user: { select: getUserDataSelect(loggedInUserId) },
     attachments: true,
     likes: {
-      where: {
-        userId: loggedInUserId,
-      },
-      select: {
-        userId: true,
-      },
+      where: { userId: loggedInUserId },
+      select: { userId: true },
     },
     bookmarks: {
-      where: {
-        userId: loggedInUserId,
-      },
-      select: {
-        userId: true,
-      },
+      where: { userId: loggedInUserId },
+      select: { userId: true },
     },
     _count: {
-      select: {
-        likes: true,
-        comments: true,
-      },
+      select: { likes: true, comments: true },
     },
-  } satisfies Prisma.PostInclude;
+  } satisfies Prisma.PostSelect;
 }
 
 export type PostData = Prisma.PostGetPayload<{
-  include: ReturnType<typeof getPostDataInclude>;
+  select: ReturnType<typeof getPostDataSelect>;
 }>;
 
 export interface PostsPage {
@@ -69,16 +61,17 @@ export interface PostsPage {
   nextCursor: string | null;
 }
 
-export function getCommentDataInclude(loggedInUserId: string) {
+export function getCommentDataSelect(loggedInUserId: string) {
   return {
-    user: {
-      select: getUserDataSelect(loggedInUserId),
-    },
-  } satisfies Prisma.CommentInclude;
+    id: true,
+    content: true,
+    createdAt: true,
+    user: { select: getUserDataSelect(loggedInUserId) },
+  } satisfies Prisma.CommentSelect;
 }
 
 export type CommentData = Prisma.CommentGetPayload<{
-  include: ReturnType<typeof getCommentDataInclude>;
+  select: ReturnType<typeof getCommentDataSelect>;
 }>;
 
 export interface CommentsPage {
@@ -86,7 +79,8 @@ export interface CommentsPage {
   previousCursor: string | null;
 }
 
-export const notificationsInclude = {
+export const notificationsSelect = {
+  id: true,
   issuer: {
     select: {
       username: true,
@@ -99,10 +93,10 @@ export const notificationsInclude = {
       content: true,
     },
   },
-} satisfies Prisma.NotificationInclude;
+} satisfies Prisma.NotificationSelect;
 
 export type NotificationData = Prisma.NotificationGetPayload<{
-  include: typeof notificationsInclude;
+  select: typeof notificationsSelect;
 }>;
 
 export interface NotificationsPage {

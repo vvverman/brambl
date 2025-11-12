@@ -2,7 +2,7 @@
 
 import { validateRequest } from "@/auth";
 import prisma from "@/lib/prisma";
-import { getCommentDataInclude, PostData } from "@/lib/types";
+import { getCommentDataSelect, PostData } from "@/lib/types";
 import { createCommentSchema } from "@/lib/validation";
 
 export async function submitComment({
@@ -26,7 +26,7 @@ export async function submitComment({
           postId: post.id,
           userId: user.id,
         },
-        include: getCommentDataInclude(user.id),
+        select: getCommentDataSelect(user.id),
       }),
       ...(post.user.id !== user.id
         ? [
@@ -64,7 +64,7 @@ export async function deleteComment(id: string) {
 
   const deletedComment = await prisma.comment.delete({
     where: { id },
-    include: getCommentDataInclude(user.id),
+    select: getCommentDataSelect(user.id),
   });
 
   return deletedComment;
