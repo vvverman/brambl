@@ -1,6 +1,6 @@
-import "cropperjs/dist/cropper.css";
-import { useRef } from "react";
-import { Cropper, ReactCropperElement } from "react-cropper";
+import "react-advanced-cropper/dist/style.css";
+import { useState } from "react";
+import { Cropper, type CropperRef } from "react-advanced-cropper";
 import { Button } from "./ui/button";
 import {
   Dialog,
@@ -23,12 +23,13 @@ export default function CropImageDialog({
   onCropped,
   onClose,
 }: CropImageDialogProps) {
-  const cropperRef = useRef<ReactCropperElement>(null);
+  const [cropperRef, setCropperRef] = useState<CropperRef | null>(null);
 
   function crop() {
-    const cropper = cropperRef.current?.cropper;
-    if (!cropper) return;
-    cropper.getCroppedCanvas().toBlob((blob) => onCropped(blob), "image/webp");
+    if (!cropperRef) return;
+    const canvas = cropperRef.getCanvas();
+    if (!canvas) return;
+    canvas.toBlob((blob) => onCropped(blob), "image/webp");
     onClose();
   }
 
@@ -38,14 +39,15 @@ export default function CropImageDialog({
         <DialogHeader>
           <DialogTitle>Crop image</DialogTitle>
         </DialogHeader>
+
         <Cropper
           src={src}
           aspectRatio={cropAspectRatio}
-          guides={false}
-          zoomable={false}
-          ref={cropperRef}
-          className="mx-auto size-fit"
+          onReady={setCropperRef}
+          className="w-full h-80"
+          stencilProps={{ handlers: true, lines: true }}
         />
+
         <DialogFooter>
           <Button variant="secondary" onClick={onClose}>
             Cancel
