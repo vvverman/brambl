@@ -18,16 +18,16 @@ export async function POST(request: NextRequest) {
     const key = `uploads/${filename}`;
 
     const command = new PutObjectCommand({
-      Bucket: process.env.S3_BUCKET_NAME,
+      Bucket: process.env.VK_CLOUD_BUCKET_NAME,
       Key: key,
       Body: buffer,
       ContentType: file.type,
-      ACL: 'public-read', // Публичный доступ
+      ACL: 'public-read',
     });
 
     await s3Client.send(command);
 
-    const url = `https://${process.env.S3_ENDPOINT || 'hb.vkcs.cloud'}/${process.env.S3_BUCKET_NAME}/${key}`;
+    const url = `https://${process.env.VK_CLOUD_ENDPOINT || 'hb.vkcs.cloud'}/${process.env.VK_CLOUD_BUCKET_NAME}/${key}`;
 
     return NextResponse.json({ url });
   } catch (error) {

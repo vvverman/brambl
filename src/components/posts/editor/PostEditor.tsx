@@ -7,7 +7,7 @@ import Placeholder from "@tiptap/extension-placeholder";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { ImageIcon, Loader2, X } from "lucide-react";
-import { ClipboardEvent, useState } from "react";
+import { ClipboardEvent, useState, useEffect } from "react";
 import { useSubmitPostMutation } from "./mutations";
 import "./styles.css";
 import useMediaUpload from "./useMediaUpload";
@@ -63,18 +63,27 @@ export default function PostEditor({ onSuccess }: { onSuccess?: () => void } = {
       blockSeparator: "\n",
     }) || "";
 
+  // Обновляем coverUrl из загруженных вложений (берём первый элемент)
+  useEffect(() => {
+    if (attachments.length > 0) {
+      const firstAttachmentWithUrl = attachments.find((a) => a.url);
+      if (firstAttachmentWithUrl && firstAttachmentWithUrl.url !== coverUrl) {
+        setCoverUrl(firstAttachmentWithUrl.url);
+        setCoverPreview(firstAttachmentWithUrl.url);
+      }
+    }
+  }, [attachments]);
+
   const onSubmit = async () => {
     try {
-      let finalCoverUrl = coverUrl ?? "";
-
       const postData: any = {
         content: input,
         mediaUrls: attachments.map((a) => a.url).filter(Boolean),
         theme: selectedTheme,
       };
 
-      if (finalCoverUrl) {
-        postData.coverUrl = finalCoverUrl;
+      if (coverUrl) {
+        postData.coverUrl = coverUrl;
       }
 
       mutation.mutate(
@@ -99,24 +108,6 @@ export default function PostEditor({ onSuccess }: { onSuccess?: () => void } = {
     }
   };
 
-  const uploadCoverFile = async (file: File): Promise<string> => {
-    const formData = new FormData();
-    formData.append("file", file);
-
-    const response = await fetch("http://localhost:8080/api/upload", {
-      method: "POST",
-      body: formData,
-    });
-
-    if (!response.ok) {
-      const error = await response.text();
-      throw new Error(error || "Upload failed");
-    }
-
-    const data = await response.json();
-    return data.url;
-  };
-
   const handleCoverClick = () => {
     const input = document.createElement("input");
     input.type = "file";
@@ -128,25 +119,27 @@ export default function PostEditor({ onSuccess }: { onSuccess?: () => void } = {
         const previewUrl = URL.createObjectURL(file);
         setCroppingImage(previewUrl);
         setCoverPreview(previewUrl);
+
+        // Добавляем обложку через общий хук загрузки
+        addAttachments([file]);
       }
     };
     input.click();
   };
 
-
-const handleImageClick = () => {
-  const input = document.createElement("input");
-  input.type = "file";
-  input.multiple = true;
-  input.accept = "image/*";
-  input.onchange = (e) => {
-    const files = Array.from((e.target as HTMLInputElement).files || []);
-    if (files.length > 0) {
-      addAttachments(files);
-    }
+  const handleImageClick = () => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.multiple = true;
+    input.accept = "image/*";
+    input.onchange = (e) => {
+      const files = Array.from((e.target as HTMLInputElement).files || []);
+      if (files.length > 0) {
+        addAttachments(files);
+      }
+    };
+    input.click();
   };
-  input.click();
-};
 
   return (
     <>
