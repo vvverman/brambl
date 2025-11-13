@@ -18,6 +18,7 @@ const submitPostSchema = z.object({
 
 export async function submitPost(input: unknown) {
   const { user } = await validateRequest();
+  console.log("submitPost called, user:", user);
 
   if (!user) throw new Error("Unauthorized");
 

@@ -17,6 +17,8 @@ import {
 import "react-advanced-cropper/dist/style.css";
 import { Theme } from "@prisma/client";
 import { useToast } from "@/components/ui/use-toast";
+import PostCard from "../PostCard";
+import { submitPost } from "./actions";
 
 const ASPECT_RATIOS = [
   { value: 9 / 16, label: "9:16" },
@@ -55,10 +57,10 @@ export default function PostEditor({ onSuccess }: { onSuccess?: () => void } = {
   const [coverPreview, setCoverPreview] = useState<string | null>(null);
   const [croppingImage, setCroppingImage] = useState<string | null>(null);
   const [cropperRef, setCropperRef] = useState<CropperRef | null>(null);
-  const [selectedAspectRatio, setSelectedAspectRatio] = useState(ASPECT_RATIOS[0].value);
+  const [selectedAspectRatio, setSelectedAspectRatio] =
+    useState(ASPECT_RATIOS[0].value);
   const [selectedTheme, setSelectedTheme] = useState<Theme>(Theme.Разное);
 
-  // Обновляем coverPreview из загруженных вложений (берём первый элемент)
   useEffect(() => {
     if (attachments.length > 0) {
       const first = attachments.find((a) => a.url);
@@ -70,7 +72,6 @@ export default function PostEditor({ onSuccess }: { onSuccess?: () => void } = {
 
   const input = editor?.getText({ blockSeparator: "\n" }) || "";
 
-  // Ограничения по длине текста в зависимости от обложки
   const validateTextLength = (): string | null => {
     const len = input.trim().length;
 
@@ -94,16 +95,12 @@ export default function PostEditor({ onSuccess }: { onSuccess?: () => void } = {
     }
 
     try {
-      const postData = {
+      await submitPost({
         content: input,
         mediaUrls: attachments.map((a) => a.url).filter(Boolean),
         coverUrl: coverPreview ?? undefined,
         theme: selectedTheme,
-      };
-
-      // Отправка поста с мутацией (пример)
-      // mutation.mutate(postData, { onSuccess() {...} }) 
-      // Заменить логику валидации отправки под свой код
+      });
 
       editor?.commands.clearContent();
       setCoverPreview(null);
@@ -268,19 +265,29 @@ export default function PostEditor({ onSuccess }: { onSuccess?: () => void } = {
 
           {step === 3 && (
             <>
-              {coverPreview && (
-                <div className="relative w-full h-60 rounded-lg overflow-hidden mb-4">
-                  <img
-                    src={coverPreview}
-                    alt="Cover preview"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-              )}
-              <div className="flex gap-5">
-                <UserAvatar avatarUrl={user?.avatarUrl} />
-                <div className="whitespace-pre-wrap">{input}</div>
-              </div>
+              <PostCard
+                post={{
+                  id: "preview",
+                  user: {
+                    id: user?.id || "0",
+                    displayName: user?.displayName || "Preview User",
+                    username: user?.username || "previewuser",
+                    avatarUrl: user?.avatarUrl || "",
+                    _count: { followers: 0 },
+                    followers: [],
+                  },
+                  content: input,
+                  coverUrl: coverPreview || null,
+                  attachments: [],
+                  theme: selectedTheme,
+                  likes: [],
+                  _count: {
+                    comments: 0,
+                    likes: 0,
+                  },
+                  bookmarks: [],
+                }}
+              />
             </>
           )}
 
@@ -308,7 +315,7 @@ export default function PostEditor({ onSuccess }: { onSuccess?: () => void } = {
             {step === 3 && (
               <LoadingButton
                 onClick={onSubmit}
-                loading={false}
+                loading={isUploading}
                 disabled={
                   (!input.trim() &&
                     attachments.filter((a) => a.url).length === 0) ||
