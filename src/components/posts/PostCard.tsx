@@ -18,7 +18,6 @@ const baseFont = "Roboto, sans-serif";
 
 export default function PostCard({ post }: PostCardProps) {
   const { user } = useSession();
-
   const coverUrl = post.coverUrl || (post.attachments.length > 0 ? post.attachments[0].url : null);
 
   return (
@@ -54,8 +53,8 @@ export default function PostCard({ post }: PostCardProps) {
         </div>
       )}
 
-      <div className="flex flex-col justify-end gap-3 w-full px-4 py-4 bg-[hsl(var(--card))] rounded-b-2xl">
-        <div className="flex flex-col mb-3">
+      <div className="flex flex-col gap-1 w-full px-3 py-1.5 bg-[hsl(var(--card))] rounded-b-2xl">
+        <div className="flex flex-col mb-1">
           <span
             className="font-bold"
             style={{
@@ -66,7 +65,7 @@ export default function PostCard({ post }: PostCardProps) {
           >
             {post.user.displayName}
           </span>
-          <div className="flex items-center gap-2 mt-1">
+          <div className="flex items-center gap-2 mt-0.5">
             <UserTooltip user={post.user}>
               <Link href={`/users/${post.user.username}`} className="relative z-40">
                 <UserAvatar avatarUrl={post.user.avatarUrl} size={24} />
@@ -85,19 +84,26 @@ export default function PostCard({ post }: PostCardProps) {
             </Link>
           </div>
         </div>
+
+        {/* Текст поста - ограничен 4 строками */}
         <div
           className="break-words font-extralight"
           style={{
             fontFamily: baseFont,
             fontSize: "13px",
             lineHeight: "17px",
+            display: "-webkit-box",
+            WebkitLineClamp: 4,
+            WebkitBoxOrient: "vertical",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
           }}
         >
           {post.content}
         </div>
 
         <div
-          className="flex items-center justify-between mt-3 font-extralight"
+          className="flex items-center justify-between mt-1 font-extralight"
           style={{
             fontFamily: baseFont,
             fontSize: "13px",
