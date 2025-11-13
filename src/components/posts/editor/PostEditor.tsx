@@ -294,12 +294,8 @@ export default function PostEditor({ onSuccess }: { onSuccess?: () => void } = {
           </select>
 
           <div className="flex flex-col gap-2">
-            <div
-              className={`text-xs ${
-                input.length > 666 ? "text-destructive" : "text-muted-foreground"
-              }`}
-            >
-              {input.length} из 666 символов
+            <div className="text-xs text-muted-foreground">
+              {input.length} символов
             </div>
             <div className="flex items-center justify-between gap-4">
               <button
@@ -315,7 +311,6 @@ export default function PostEditor({ onSuccess }: { onSuccess?: () => void } = {
                 onClick={onSubmit}
                 loading={mutation.isPending}
                 disabled={
-                  input.length > 666 ||
                   (!input.trim() &&
                     attachments.filter((a) => a.url).length === 0) ||
                   croppingImage !== null
