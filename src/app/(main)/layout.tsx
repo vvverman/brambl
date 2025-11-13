@@ -2,6 +2,7 @@ import { validateRequest } from "@/auth";
 import { redirect } from "next/navigation";
 import Sidebar from "./Sidebar";
 import SessionProvider from "./SessionProvider";
+import MobileNavigation from "@/components/navigation/MobileNavigation";
 
 export default async function Layout({
   children,
@@ -18,17 +19,18 @@ export default async function Layout({
 
   return (
     <SessionProvider value={session}>
-      <div className="flex min-h-screen">
-        {/* Sidebar - фиксированная слева */}
-        <Sidebar className="sticky top-0 hidden h-screen w-[275px] flex-none  px-5 py-5 sm:block" />
-        
-        {/* Main - весь остальной контент */}
+      {/* Десктоп */}
+      <div className="hidden sm:flex min-h-screen">
+        <Sidebar className="sticky top-0 h-screen w-[275px] flex-none px-5 py-5" />
         <main className="flex-1 pr-5">
           {children}
         </main>
-
-        {/* Mobile menu - внизу на маленьких экранах */}
-        <Sidebar className="sticky bottom-0 flex w-full justify-center gap-5 border-t border-borderstroke bg-transparent p-3 sm:hidden" />
+      </div>
+      {/* Мобильная версия */}
+      <div className="sm:hidden">
+        <MobileNavigation>
+          {children}
+        </MobileNavigation>
       </div>
     </SessionProvider>
   );
