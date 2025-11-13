@@ -2,18 +2,18 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-
-import { Menu, Home, Search, MessageCircle, User } from "lucide-react";
+import { Menu, Home, TrendingUp, Plus, MessageCircle, User } from "lucide-react";
 import { useSession } from "@/app/(main)/SessionProvider";
-import PostEditorDialog from "@/components/posts/editor/PostEditorDialog";
+import { usePostCreation } from "@/context/PostCreationContext";
 import MessagesButton from "@/app/(main)/MessagesButton";
 import NotificationsButton from "@/app/(main)/NotificationsButton";
 import UserButton from "@/components/UserButton";
-import { Bookmark, Users, UserCheck } from "lucide-react";
+import { Bookmark, Users, UserCheck, Search } from "lucide-react";
 
 export default function MobileNavigation({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { user } = useSession();
+  const { openDialog } = usePostCreation();
 
   return (
     <div className="flex flex-col min-h-screen w-full min-w-[320px] bg-[hsl(var(--background))] text-[hsl(var(--foreground))] relative">
@@ -41,7 +41,15 @@ export default function MobileNavigation({ children }: { children: React.ReactNo
                 <span className="text-sm text-muted-foreground">@{user.username}</span>
               </div>
             </div>
-            <PostEditorDialog />
+            <button
+              onClick={() => {
+                setSidebarOpen(false);
+                openDialog();
+              }}
+              className="w-full rounded-full bg-accent text-white hover:opacity-90 px-4 py-2 font-semibold mb-4"
+            >
+              Опубликовать
+            </button>
             <nav className="flex flex-col gap-1 mt-2 text-[hsl(var(--foreground))]">
               <Link href="/" className="flex items-center gap-2 px-2 py-2 rounded hover:bg-[hsl(var(--secondary))]"><Home /><span>Home</span></Link>
               <Link href="/search" className="flex items-center gap-2 px-2 py-2 rounded hover:bg-[hsl(var(--secondary))]"><Search /><span>Search</span></Link>
@@ -70,8 +78,15 @@ export default function MobileNavigation({ children }: { children: React.ReactNo
           <Home size={20} />
         </Link>
         <Link href="/search" className="flex flex-col items-center gap-1 text-sm hover:text-blue-500 text-[hsl(var(--foreground))]">
-          <Search size={20} />
+          <TrendingUp size={20} />
         </Link>
+        <button 
+          onClick={openDialog}
+          className="flex flex-col items-center gap-1 text-sm hover:text-blue-500 text-[hsl(var(--foreground))]"
+          aria-label="Создать пост"
+        >
+          <Plus size={20} />
+        </button>
         <Link href="/messages" className="flex flex-col items-center gap-1 text-sm hover:text-blue-500 text-[hsl(var(--foreground))]">
           <MessageCircle size={20} />
         </Link>

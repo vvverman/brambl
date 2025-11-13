@@ -1,11 +1,11 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import PostEditorDialog from "@/components/posts/editor/PostEditorDialog";
 import UserButton from "@/components/UserButton";
 import { Bookmark, Home, Search, Users, UserCheck, User } from "lucide-react";
 import Link from "next/link";
 import { useSession } from "@/app/(main)/SessionProvider";
+import { usePostCreation } from "@/context/PostCreationContext";
 import MessagesButton from "./MessagesButton";
 import NotificationsButton from "./NotificationsButton";
 
@@ -15,6 +15,7 @@ interface MenuBarProps {
 
 export default function Sidebar({ className }: MenuBarProps) {
   const { user } = useSession();
+  const { openDialog } = usePostCreation();
 
   return (
     <div className={className}>
@@ -26,7 +27,12 @@ export default function Sidebar({ className }: MenuBarProps) {
         </div>
       </div>
 
-      <PostEditorDialog />
+      <button
+        onClick={openDialog}
+        className="w-full rounded-full bg-accent text-white hover:opacity-90 px-4 py-2 font-semibold mb-4"
+      >
+        Опубликовать
+      </button>
 
       <Button variant="ghost" className="flex items-center justify-start gap-3" title="Home" asChild>
         <Link href="/"><Home /><span className="hidden lg:inline">Home</span></Link>

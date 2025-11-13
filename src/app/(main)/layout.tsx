@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import Sidebar from "./Sidebar";
 import SessionProvider from "./SessionProvider";
 import MobileNavigation from "@/components/navigation/MobileNavigation";
+import { PostCreationProvider } from "@/context/PostCreationContext";
+import PostEditorDialog from "@/components/posts/editor/PostEditorDialog";
 
 export default async function Layout({
   children,
@@ -19,19 +21,23 @@ export default async function Layout({
 
   return (
     <SessionProvider value={session}>
-      {/* Десктоп */}
-      <div className="hidden sm:flex min-h-screen">
-        <Sidebar className="sticky top-0 h-screen w-[275px] flex-none px-5 py-5" />
-        <main className="flex-1 pr-5">
-          {children}
-        </main>
-      </div>
-      {/* Мобильная версия */}
-      <div className="sm:hidden">
-        <MobileNavigation>
-          {children}
-        </MobileNavigation>
-      </div>
+      <PostCreationProvider>
+        {/* Десктоп */}
+        <div className="hidden sm:flex min-h-screen">
+          <Sidebar className="sticky top-0 h-screen w-[275px] flex-none px-5 py-5" />
+          <main className="flex-1 pr-5">
+            {children}
+          </main>
+        </div>
+        {/* Мобильная версия */}
+        <div className="sm:hidden">
+          <MobileNavigation>
+            {children}
+          </MobileNavigation>
+        </div>
+        {/* Глобальный диалог создания поста */}
+        <PostEditorDialog />
+      </PostCreationProvider>
     </SessionProvider>
   );
 }
