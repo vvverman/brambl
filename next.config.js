@@ -1,14 +1,11 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  experimental: {
+    appDir: true,
+  },
   images: {
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: '**.hb.vkcs.cloud',
-      },
-    ],
+    domains: ['brambl.hb.vkcs.cloud'],
   },
 };
 
 module.exports = nextConfig;
-

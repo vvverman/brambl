@@ -84,3 +84,23 @@
 [class*="Portal"], [id*="overlay"], [class*="overlay"], [class*="error"], [id*="error"] {
   display: none !important;
 }
+
+@media (max-width: 700px) {
+  #devtools-indicator,
+  .nextjs-toast,
+  [data-next-badge-root],
+  [data-nextjs-toast],
+  [id^="nextjs-portal"],
+  [id^="next-route-announcer"],
+  [data-nextjs-devtools-container],
+  [data-nextjs-devtools-footer],
+  [class*="tsqd-"],
+  [class*="tsq"],
+  [class*="transitions"],
+  svg[viewBox="0 0 633 633"],
+  svg[width="633"][height="633"],
+  body > div[style*="position:fixed"],
+  body > div[style*="z-index"] {
+    display: none !important;
+  }
+}
