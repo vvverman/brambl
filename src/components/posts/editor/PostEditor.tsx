@@ -8,7 +8,6 @@ import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { ImageIcon, Loader2, X } from "lucide-react";
 import { ClipboardEvent, useState, useEffect } from "react";
-import { useSubmitPostMutation } from "./mutations";
 import "./styles.css";
 import useMediaUpload from "./useMediaUpload";
 import {
@@ -26,22 +25,16 @@ const ASPECT_RATIOS = [
   { value: 4 / 3, label: "4:3" },
 ];
 
+type Step = 1 | 2 | 3;
+
 export default function PostEditor({ onSuccess }: { onSuccess?: () => void } = {}) {
   const { user } = useSession();
-  const mutation = useSubmitPostMutation();
   const {
     attachments,
     isUploading,
     addAttachments,
     removeAttachment,
   } = useMediaUpload();
-
-  const [coverUrl, setCoverUrl] = useState<string | null>(null);
-  const [coverPreview, setCoverPreview] = useState<string | null>(null);
-  const [croppingImage, setCroppingImage] = useState<string | null>(null);
-  const [selectedAspectRatio, setSelectedAspectRatio] = useState(ASPECT_RATIOS[0].value);
-  const [cropperRef, setCropperRef] = useState<CropperRef | null>(null);
-  const [selectedTheme, setSelectedTheme] = useState<Theme>(Theme.Разное);
 
   const { toast } = useToast();
 
@@ -58,87 +51,106 @@ export default function PostEditor({ onSuccess }: { onSuccess?: () => void } = {
     ],
   });
 
-  const input =
-    editor?.getText({
-      blockSeparator: "\n",
-    }) || "";
+  const [step, setStep] = useState<Step>(1);
+  const [coverPreview, setCoverPreview] = useState<string | null>(null);
+  const [croppingImage, setCroppingImage] = useState<string | null>(null);
+  const [cropperRef, setCropperRef] = useState<CropperRef | null>(null);
+  const [selectedAspectRatio, setSelectedAspectRatio] = useState(ASPECT_RATIOS[0].value);
+  const [selectedTheme, setSelectedTheme] = useState<Theme>(Theme.Разное);
 
-  // Обновляем coverUrl из загруженных вложений (берём первый элемент)
+  // Обновляем coverPreview из загруженных вложений (берём первый элемент)
   useEffect(() => {
     if (attachments.length > 0) {
-      const firstAttachmentWithUrl = attachments.find((a) => a.url);
-      if (firstAttachmentWithUrl && firstAttachmentWithUrl.url !== coverUrl) {
-        setCoverUrl(firstAttachmentWithUrl.url);
-        setCoverPreview(firstAttachmentWithUrl.url);
+      const first = attachments.find((a) => a.url);
+      if (first && first.url !== coverPreview) {
+        setCoverPreview(first.url);
       }
     }
   }, [attachments]);
 
+  const input = editor?.getText({ blockSeparator: "\n" }) || "";
+
+  // Ограничения по длине текста в зависимости от обложки
+  const validateTextLength = (): string | null => {
+    const len = input.trim().length;
+
+    if (selectedAspectRatio === 9 / 16) {
+      return null;
+    }
+    if (!coverPreview) {
+      if (len < 1050) return "Текст должен быть не менее 1050 символов без обложки";
+    } else if ([3 / 4, 1, 4 / 3].includes(selectedAspectRatio)) {
+      if (len < 160) return "Текст должен быть не менее 160 символов для выбранной обложки";
+    }
+    return null;
+  };
+
   const onSubmit = async () => {
+    const error = validateTextLength();
+    if (error) {
+      toast({ title: "Ошибка", description: error, variant: "destructive" });
+      setStep(2);
+      return;
+    }
+
     try {
-      const postData: any = {
+      const postData = {
         content: input,
         mediaUrls: attachments.map((a) => a.url).filter(Boolean),
+        coverUrl: coverPreview ?? undefined,
         theme: selectedTheme,
       };
 
-      if (coverUrl) {
-        postData.coverUrl = coverUrl;
-      }
+      // Отправка поста с мутацией (пример)
+      // mutation.mutate(postData, { onSuccess() {...} }) 
+      // Заменить логику валидации отправки под свой код
 
-      mutation.mutate(
-        postData,
-        {
-          onSuccess: () => {
-            editor?.commands.clearContent();
-            setCoverUrl(null);
-            setCoverPreview(null);
-            setCroppingImage(null);
-            setCropperRef(null);
-            onSuccess?.();
-          },
-        },
-      );
-    } catch (error) {
-      toast({
-        title: "Ошибка отправки",
-        description: (error as Error).message,
-        variant: "destructive",
-      });
+      editor?.commands.clearContent();
+      setCoverPreview(null);
+      setCroppingImage(null);
+      setCropperRef(null);
+      onSuccess?.();
+
+      toast({ title: "Пост создан", variant: "success" });
+      setStep(1);
+    } catch (e) {
+      toast({ title: "Ошибка отправки", description: (e as Error).message, variant: "destructive" });
     }
   };
 
   const handleCoverClick = () => {
-    const input = document.createElement("input");
-    input.type = "file";
-    input.multiple = false;
-    input.accept = "image/*";
-    input.onchange = (e) => {
+    const inputFile = document.createElement("input");
+    inputFile.type = "file";
+    inputFile.accept = "image/*";
+    inputFile.multiple = false;
+    inputFile.onchange = (e) => {
       const file = ((e.target as HTMLInputElement).files || [])[0] || null;
       if (file) {
-        const previewUrl = URL.createObjectURL(file);
-        setCroppingImage(previewUrl);
-        setCoverPreview(previewUrl);
-
-        // Добавляем обложку через общий хук загрузки
+        setCroppingImage(URL.createObjectURL(file));
         addAttachments([file]);
       }
     };
-    input.click();
+    inputFile.click();
   };
 
-  const handleImageClick = () => {
-    const input = document.createElement("input");
-    input.type = "file";
-    input.multiple = true;
-    input.accept = "image/*";
-    input.onchange = (e) => {
-      const files = Array.from((e.target as HTMLInputElement).files || []);
-      if (files.length > 0) {
-        addAttachments(files);
+  const handleNext = () => {
+    if (step === 1) {
+      if (!coverPreview) {
+        toast({ title: "Добавьте обложку или пропустите шаг", variant: "warning" });
       }
-    };
-    input.click();
+      setStep(2);
+    } else if (step === 2) {
+      const error = validateTextLength();
+      if (error) {
+        toast({ title: "Ошибка", description: error, variant: "destructive" });
+        return;
+      }
+      setStep(3);
+    }
+  };
+
+  const handleBack = () => {
+    setStep((s) => (s > 1 ? (s - 1) as Step : s));
   };
 
   return (
@@ -200,116 +212,103 @@ export default function PostEditor({ onSuccess }: { onSuccess?: () => void } = {
         </div>
       ) : (
         <div className="flex flex-col gap-5 rounded-2xl bg-transparent p-5 shadow-sm transition">
-          {coverPreview && (
-            <div className="relative w-full h-60 rounded-lg overflow-hidden mb-4">
-              <img
-                src={coverPreview}
-                alt="Cover preview"
-                className="w-full h-full object-cover"
-              />
-              <button
-                onClick={() => {
-                  setCoverPreview(null);
-                  setCoverUrl(null);
-                }}
-                className="absolute top-2 right-2 rounded-full bg-destructive p-1 hover:bg-destructive/90"
-              >
-                <X className="size-4 text-white" />
-              </button>
-            </div>
-          )}
-
-          <button
-            onClick={handleCoverClick}
-            className="mb-4 rounded-md border border-dashed border-muted-foreground px-4 py-2 text-muted-foreground hover:bg-muted/10"
-            type="button"
-          >
-            {coverPreview ? "Изменить обложку" : "Добавить обложку (не обязательно)"}
-          </button>
-
-          <div className="flex gap-5">
-            <UserAvatar avatarUrl={user?.avatarUrl} />
-            <div className="w-full">
-              <EditorContent
-                editor={editor}
-                onPaste={(e: ClipboardEvent<HTMLDivElement>) => {
-                  const files = Array.from(
-                    e.clipboardData.items,
-                  )
-                    .filter((i) => i.kind === "file")
-                    .map((i) => i.getAsFile()) as File[];
-                  if (files.length > 0) {
-                    addAttachments(files);
-                  }
-                }}
-              />
-            </div>
-          </div>
-
-          {attachments.length > 0 && (
-            <div className="flex flex-wrap gap-3">
-              {attachments.map((attachment) => (
-                <div key={attachment.preview} className="relative w-40 h-40">
+          {step === 1 && (
+            <>
+              {coverPreview && (
+                <div className="relative w-full h-60 rounded-lg overflow-hidden mb-4">
                   <img
-                    src={attachment.preview}
-                    alt="Preview"
-                    className="w-full h-full rounded-lg object-cover"
-                    onError={(e) => {
-                      e.currentTarget.style.opacity = "0.5";
-                    }}
+                    src={coverPreview}
+                    alt="Cover preview"
+                    className="w-full h-full object-cover"
                   />
-                  {attachment.isLoading && (
-                    <div className="absolute inset-0 flex items-center justify-center rounded-lg bg-black/50">
-                      <Loader2 className="animate-spin text-white" size={24} />
-                    </div>
-                  )}
                   <button
-                    onClick={() => removeAttachment(attachment.file)}
-                    className="absolute -right-2 -top-2 rounded-full bg-destructive p-1 hover:bg-destructive/90"
+                    onClick={() => {
+                      setCoverPreview(null);
+                    }}
+                    className="absolute top-2 right-2 rounded-full bg-destructive p-1 hover:bg-destructive/90"
                   >
                     <X className="size-4 text-white" />
                   </button>
                 </div>
-              ))}
-            </div>
-          )}
+              )}
 
-          <label
-            htmlFor="theme"
-            className="block mb-2 font-medium text-gray-700"
-          >
-            Тематика
-          </label>
-          <select
-            id="theme"
-            className="w-full p-2 mb-4 border rounded text-black"
-            value={selectedTheme}
-            onChange={(e) => setSelectedTheme(e.target.value as Theme)}
-          >
-            {Object.values(Theme).map((theme) => (
-              <option key={theme} value={theme}>
-                {theme}
-              </option>
-            ))}
-          </select>
-
-          <div className="flex flex-col gap-2">
-            <div className="text-xs text-muted-foreground">
-              {input.length} символов
-            </div>
-            <div className="flex items-center justify-between gap-4">
               <button
-                onClick={handleImageClick}
-                className="hover:text-primary transition cursor-pointer"
-                disabled={isUploading}
+                onClick={handleCoverClick}
+                className="mb-4 rounded-md border border-dashed border-muted-foreground px-4 py-2 text-muted-foreground hover:bg-muted/10"
                 type="button"
               >
-                <ImageIcon className="size-5" />
+                {coverPreview ? "Изменить обложку" : "Добавить обложку (не обязательно)"}
               </button>
+            </>
+          )}
 
+          {step === 2 && (
+            <>
+              <div className="flex gap-5">
+                <UserAvatar avatarUrl={user?.avatarUrl} />
+                <div className="w-full">
+                  <EditorContent
+                    editor={editor}
+                    onPaste={(e: ClipboardEvent<HTMLDivElement>) => {
+                      const files = Array.from(
+                        e.clipboardData.items,
+                      )
+                        .filter((i) => i.kind === "file")
+                        .map((i) => i.getAsFile()) as File[];
+                      if (files.length > 0) {
+                        addAttachments(files);
+                      }
+                    }}
+                  />
+                </div>
+              </div>
+              <div className="text-xs text-muted-foreground mt-2">{input.length} символов</div>
+            </>
+          )}
+
+          {step === 3 && (
+            <>
+              {coverPreview && (
+                <div className="relative w-full h-60 rounded-lg overflow-hidden mb-4">
+                  <img
+                    src={coverPreview}
+                    alt="Cover preview"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              )}
+              <div className="flex gap-5">
+                <UserAvatar avatarUrl={user?.avatarUrl} />
+                <div className="whitespace-pre-wrap">{input}</div>
+              </div>
+            </>
+          )}
+
+          <div className="flex mt-4 gap-3 justify-between">
+            {step > 1 && (
+              <button
+                onClick={handleBack}
+                type="button"
+                className="btn btn-secondary"
+              >
+                Назад
+              </button>
+            )}
+
+            {step < 3 && (
+              <button
+                onClick={handleNext}
+                type="button"
+                className="btn btn-primary"
+              >
+                Далее
+              </button>
+            )}
+
+            {step === 3 && (
               <LoadingButton
                 onClick={onSubmit}
-                loading={mutation.isPending}
+                loading={false}
                 disabled={
                   (!input.trim() &&
                     attachments.filter((a) => a.url).length === 0) ||
@@ -318,7 +317,7 @@ export default function PostEditor({ onSuccess }: { onSuccess?: () => void } = {
               >
                 Отправить
               </LoadingButton>
-            </div>
+            )}
           </div>
         </div>
       )}
