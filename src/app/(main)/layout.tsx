@@ -5,6 +5,7 @@ import SessionProvider from "./SessionProvider";
 import MobileNavigation from "@/components/navigation/MobileNavigation";
 import { PostCreationProvider } from "@/context/PostCreationContext";
 import PostEditorDialog from "@/components/posts/editor/PostEditorDialog";
+import DockMenu from '@/components/ui/DockMenu';
 
 export default async function Layout({
   children,
@@ -27,6 +28,7 @@ export default async function Layout({
           <Sidebar className="sticky top-0 h-screen w-[275px] flex-none px-5 py-5" />
           <main className="flex-1 pr-5">
             {children}
+            <DockMenu />
           </main>
         </div>
         {/* Мобильная версия */}
