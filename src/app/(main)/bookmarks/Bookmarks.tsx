@@ -1,7 +1,8 @@
 "use client";
 
 import InfiniteScrollContainer from "@/components/InfiniteScrollContainer";
-import Post from "@/components/posts/Post";
+import MasonryGrid from "@/components/MasonryGrid";
+import PostCard from "@/components/posts/PostCard";
 import PostsLoadingSkeleton from "@/components/posts/PostsLoadingSkeleton";
 import kyInstance from "@/lib/ky";
 import { PostsPage } from "@/lib/types";
@@ -53,12 +54,13 @@ export default function Bookmarks() {
 
   return (
     <InfiniteScrollContainer
-      className="space-y-5"
       onBottomReached={() => hasNextPage && !isFetching && fetchNextPage()}
     >
-      {posts.map((post) => (
-        <Post key={post.id} post={post} />
-      ))}
+      <MasonryGrid>
+        {posts.map((post) => (
+          <PostCard key={post.id} post={post} />
+        ))}
+      </MasonryGrid>
       {isFetchingNextPage && <Loader2 className="mx-auto my-3 animate-spin" />}
     </InfiniteScrollContainer>
   );
