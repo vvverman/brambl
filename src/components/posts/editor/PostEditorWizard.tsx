@@ -26,7 +26,6 @@ export default function PostEditorWizard() {
   const handleSubmit = async () => {
     setIsSubmitting(true);
     try {
-      // Тут должна быть логика отправки поста в зависимости от postType
       alert("Публикация поста");
     } catch (e) {
       alert("Ошибка при публикации");
@@ -38,13 +37,11 @@ export default function PostEditorWizard() {
   // Логика переходов по шагам в зависимости от выбранного postType
   function nextStep() {
     if (postType === "text") {
-      // текст пропускает все шаги, сразу к финалу
       setStep(3);
     } else if (postType === "photo") {
       if (step === 1) setStep(2);
       else if (step === 2) setStep(3);
     } else if (postType === "video") {
-      // пока отдельный путь можно реализовать как single-step с загрузкой и просмотром видео
       if (step === 1) setStep(4);
     }
   }
@@ -57,10 +54,17 @@ export default function PostEditorWizard() {
     }
   }
 
+  function handleSelectType(type: PostType) {
+    setPostType(type);
+    if (type === "text") setStep(3);
+    else if (type === "photo") setStep(2);
+    else if (type === "video") setStep(4);
+  }
+
   return (
     <div>
       {step === 1 && (
-        <StepTypeSelect selected={postType} setSelected={setPostType} />
+        <StepTypeSelect selected={postType} setSelected={handleSelectType} />
       )}
       {postType === "photo" && step === 2 && (
         <StepUpload attachments={attachments} setAttachments={setAttachments} />
@@ -82,30 +86,32 @@ export default function PostEditorWizard() {
       )}
       {postType === "video" && step === 4 && (
         <div>
-          {/* Тут будет отдельный компонент загрузки видео */}
           <p>Видео-загрузка и просмотр (делать отдельно)</p>
         </div>
       )}
-      <div className="flex justify-between mt-4 gap-4">
-        <button
-          disabled={step === 1}
-          className="btn btn-secondary"
-          onClick={prevStep}
-        >
-          Назад
-        </button>
-        <button
-          disabled={
-            (postType === "photo" && step === 3) ||
-            (postType === "text" && step === 3) ||
-            (postType === "video" && step === 4)
-          }
-          className="btn btn-primary"
-          onClick={nextStep}
-        >
-          Далее
-        </button>
-      </div>
+      {/* Управляющие кнопки скрываем на первом шаге выбора */}
+      {(step !== 1) && (
+        <div className="flex justify-between mt-4 gap-4">
+          <button
+            disabled={step === 1}
+            className="btn btn-secondary"
+            onClick={prevStep}
+          >
+            Назад
+          </button>
+          <button
+            disabled={
+              (postType === "photo" && step === 3) ||
+              (postType === "text" && step === 3) ||
+              (postType === "video" && step === 4)
+            }
+            className="btn btn-primary"
+            onClick={nextStep}
+          >
+            Далее
+          </button>
+        </div>
+      )}
     </div>
   );
 }
