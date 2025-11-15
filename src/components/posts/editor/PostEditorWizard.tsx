@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { usePostCreation } from "@/context/PostCreationContext";
 import StepTypeSelect from "./steps/StepTypeSelect";
 import StepUpload from "./steps/StepUpload";
 import StepCrop from "./steps/StepCrop";
@@ -16,6 +18,9 @@ interface FileWithPreview {
 }
 
 export default function PostEditorWizard() {
+  const { userId } = usePostCreation();
+  const queryClient = useQueryClient();
+
   const [step, setStep] = useState(1);
   const [postType, setPostType] = useState<PostType>("text");
   const [attachments, setAttachments] = useState<FileWithPreview[]>([]);
@@ -51,6 +56,10 @@ export default function PostEditorWizard() {
       alert("Добавьте хотя бы одно изображение");
       return;
     }
+    if (!userId) {
+      alert("Пользователь не авторизован");
+      return;
+    }
 
     setIsSubmitting(true);
     try {
@@ -60,7 +69,6 @@ export default function PostEditorWizard() {
         postCategoryId: category,
         images: postType === "text" ? [] : croppedPreviews,
       };
-      console.log("Отправляем пост:", payload);
 
       const response = await fetch("/api/posts", {
         method: "POST",
@@ -76,6 +84,9 @@ export default function PostEditorWizard() {
         setIsSubmitting(false);
         return;
       }
+
+      queryClient.invalidateQueries(["post-feed", "user-posts", userId]);
+
       alert("Пост успешно опубликован");
       setContent("");
       setAttachments([]);
@@ -83,7 +94,7 @@ export default function PostEditorWizard() {
       setCategory("");
       setStep(1);
     } catch (error) {
-      alert("Ошибка при публикации: " + error.message);
+      alert("Ошибка при публикации: " + (error instanceof Error ? error.message : String(error)));
     } finally {
       setIsSubmitting(false);
     }

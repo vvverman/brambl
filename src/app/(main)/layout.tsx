@@ -21,7 +21,7 @@ export default async function Layout({
 
   return (
     <SessionProvider value={session}>
-      <PostCreationProvider>
+      <PostCreationProvider session={session}>
         {/* Десктоп */}
         <div className="hidden sm:flex min-h-screen">
           <main className="flex-1">{children}<DockMenu /></main>
