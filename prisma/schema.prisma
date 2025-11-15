@@ -6,9 +6,7 @@ generator client {
 datasource db {
   provider  = "postgresql"
   url       = env("POSTGRES_PRISMA_URL")
-  // uses connection pooling
   directUrl = env("POSTGRES_URL_NON_POOLING")
-  // uses a direct connection
 }
 
 model User {
@@ -20,8 +18,8 @@ model User {
   googleId              String?              @unique
   avatarUrl             String?
   bio                   String?
-  sessions       Session[]
-  profileCompleted Boolean @default(false)
+  sessions              Session[]
+  profileCompleted      Boolean              @default(false)
   posts                 Post[]
   following             Follow[]             @relation("Following")
   followers             Follow[]             @relation("Followers")
@@ -32,16 +30,13 @@ model User {
   messages              Message[]
   receivedNotifications Notification[]       @relation("Recipient")
   issuedNotifications   Notification[]       @relation("Issuer")
-
-  createdAt     DateTime        @default(now())
-  GlobalMessage GlobalMessage[]
-
-  name          String
-  emailVerified Boolean   @default(false)
-  image         String?
-  updatedAt     DateTime  @default(now()) @updatedAt
-  accounts      Account[]
-
+  createdAt             DateTime             @default(now())
+  GlobalMessage         GlobalMessage[]
+  name                  String
+  emailVerified         Boolean              @default(false)
+  image                 String?
+  updatedAt             DateTime             @default(now()) @updatedAt
+  accounts              Account[]
   @@map("users")
 }
 
@@ -50,13 +45,11 @@ model Session {
   userId    String
   expiresAt DateTime
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
   token     String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   ipAddress String?
   userAgent String?
-
   @@map("sessions")
   @@unique([token])
 }
@@ -67,7 +60,6 @@ model Follow {
   followingId String
   following   User         @relation("Followers", fields: [followingId], references: [id], onDelete: Cascade)
   status      FollowStatus @default(PENDING)
-
   @@unique([followerId, followingId])
   @@map("follows")
 }
@@ -84,7 +76,6 @@ model Conversation {
   updatedAt DateTime             @default(now()) @updatedAt
   users     ConversationToUser[]
   messages  Message[]
-
   @@map("conversations")
 }
 
@@ -93,7 +84,6 @@ model ConversationToUser {
   conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   userId         String
   user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-
   @@id([conversationId, userId])
   @@map("_ConversationToUser")
 }
@@ -107,44 +97,7 @@ model Message {
   sender         User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
   conversationId String
   conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-
   @@map("messages")
-}
-
-enum Theme {
-  Творчество
-  Танцы
-  Развлечения
-  Юмор
-  Фитнес
-  Кулинария
-  DIY
-  Красота
-  Мода
-  Образование
-  Личное
-  Игры
-  Путешествия
-  Животные
-  Музыка
-  Спорт
-  Новости
-  Авто
-  Техника
-  Наука
-  Технологии
-  Экология
-  Духовное
-  Самопознание
-  Кино
-  Искусство
-  Мотивация
-  Психология
-  Литература
-  История
-  Общественное
-  Помощь
-  Разное
 }
 
 model Post {
@@ -160,11 +113,12 @@ model Post {
   comments            Comment[]
   linkedNotifications Notification[]
 
-  aspectRatio AspectRatio @default(VERTICAL_9_16)
+  aspectRatio String @default("VERTICAL_9_16")
 
   createdAt DateTime @default(now())
 
-  theme Theme
+  postCategoryId String
+  postCategory   Category  @relation(fields: [postCategoryId], references: [id])
 
   @@map("posts")
 }
@@ -282,6 +236,15 @@ model Verification {
   updatedAt  DateTime @default(now()) @updatedAt
 
   @@map("verification")
+}
+
+model Category {
+  id    String  @id @default(cuid())
+  name  String  @unique
+
+  posts Post[]
+
+  @@map("categories")
 }
 
 enum AspectRatio {
