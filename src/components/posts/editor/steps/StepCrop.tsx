@@ -59,7 +59,7 @@ export default function StepCrop({ attachments, croppedPreviews, setCroppedPrevi
     };
   }, [selectedIndex, aspectRatio, attachments, cropperRef]);
 
-  function saveCrop() {
+  function saveCropAndNext() {
     if (cropperRef) {
       const canvas = cropperRef.getCanvas();
       if (canvas) {
@@ -67,6 +67,10 @@ export default function StepCrop({ attachments, croppedPreviews, setCroppedPrevi
         const newPreviews = [...croppedPreviews];
         newPreviews[selectedIndex] = dataUrl;
         setCroppedPreviews(newPreviews);
+        // Переход к следующему фото
+        if (selectedIndex < attachments.length - 1) {
+          setSelectedIndex(selectedIndex + 1);
+        }
       }
     }
   }
@@ -108,8 +112,8 @@ export default function StepCrop({ attachments, croppedPreviews, setCroppedPrevi
           </button>
         ))}
       </div>
-      <button onClick={saveCrop} className="btn btn-success mt-4">
-        Сохранить кроп
+      <button onClick={saveCropAndNext} className="btn btn-success mt-4">
+        Сохранить и далее
       </button>
     </div>
   );
