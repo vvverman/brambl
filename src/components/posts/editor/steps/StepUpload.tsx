@@ -4,7 +4,6 @@ import { useEffect } from "react";
 import { useDroppable, DndContext, DragEndEvent } from "@dnd-kit/core";
 import { arrayMove, SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from '@dnd-kit/utilities';
-import { Button } from "@/components/ui/button";
 import { useState } from "react";
 
 interface StepUploadProps {
@@ -16,6 +15,7 @@ interface FileWithPreview {
   id: string;
   file: File;
   preview: string;
+  type: "image"; // убрали видео из типа
 }
 
 function SortableItem({ id, preview, onRemove }: { id: string; preview: string; onRemove: () => void }) {
@@ -52,11 +52,14 @@ export default function StepUpload({ attachments, setAttachments }: StepUploadPr
 
   function onFileChange(event: React.ChangeEvent<HTMLInputElement>) {
     if (!event.target.files) return;
-    const newFiles = Array.from(event.target.files).map((file) => ({
-      id: URL.createObjectURL(file),
-      file,
-      preview: URL.createObjectURL(file),
-    }));
+    const newFiles = Array.from(event.target.files)
+      .filter(file => file.type.startsWith("image")) // разрешаем только изображения
+      .map((file) => ({
+        id: URL.createObjectURL(file),
+        file,
+        preview: URL.createObjectURL(file),
+        type: "image",
+      }));
     setFiles((prev) => [...prev, ...newFiles]);
   }
 
@@ -75,7 +78,7 @@ export default function StepUpload({ attachments, setAttachments }: StepUploadPr
 
   return (
     <div>
-      <input type="file" multiple accept="image/*,video/*" onChange={onFileChange} className="mb-4" />
+      <input type="file" multiple accept="image/*" onChange={onFileChange} className="mb-4" />
       <DndContext onDragEnd={handleDragEnd}>
         <SortableContext items={files.map(f => f.id)} strategy={verticalListSortingStrategy}>
           <div className="flex gap-4 flex-wrap">

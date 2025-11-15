@@ -8,7 +8,10 @@ import { Theme } from "@prisma/client";
 
 const submitPostSchema = z.object({
   content: z.string().default(""),
-  mediaUrls: z.array(z.string().url()).default([]),
+  mediaUrls: z.array(z.object({
+    url: z.string().url(),
+    type: z.enum(["IMAGE", "VIDEO"]),
+  })).default([]),
   coverUrl: z.string().url().optional(),
   theme: z.nativeEnum(Theme),
 }).refine(
@@ -18,8 +21,6 @@ const submitPostSchema = z.object({
 
 export async function submitPost(input: unknown) {
   const { user } = await validateRequest();
-  console.log("submitPost called, user:", user);
-
   if (!user) throw new Error("Unauthorized");
 
   const { content, mediaUrls, coverUrl, theme } = submitPostSchema.parse(input);
@@ -31,9 +32,9 @@ export async function submitPost(input: unknown) {
       coverUrl: coverUrl || null,
       theme,
       attachments: {
-        create: mediaUrls.map((url) => ({
+        create: mediaUrls.map(({ url, type }) => ({
           url,
-          type: "IMAGE",
+          type,
         })),
       },
     },

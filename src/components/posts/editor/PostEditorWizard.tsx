@@ -1,32 +1,33 @@
 "use client";
 
 import { useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
-import { submitPost } from "./actions";
+import StepTypeSelect from "./steps/StepTypeSelect";
 import StepUpload from "./steps/StepUpload";
 import StepCrop from "./steps/StepCrop";
 import StepText from "./steps/StepText";
+
+type PostType = "text" | "photo" | "video";
 
 interface FileWithPreview {
   id: string;
   file: File;
   preview: string;
+  type: "image" | "video";
 }
 
 export default function PostEditorWizard() {
   const [step, setStep] = useState(1);
+  const [postType, setPostType] = useState<PostType>("text");
   const [attachments, setAttachments] = useState<FileWithPreview[]>([]);
   const [croppedPreviews, setCroppedPreviews] = useState<string[]>([]);
   const [content, setContent] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const queryClient = useQueryClient();
 
   const handleSubmit = async () => {
     setIsSubmitting(true);
     try {
-      await submitPost({ content, mediaUrls: attachments.map(a => a.preview), coverUrl: croppedPreviews[0], theme: "Разное" });
-      queryClient.invalidateQueries(["post-feed", "for-you"]);
-      alert("Пост опубликован");
+      // Тут должна быть логика отправки поста в зависимости от postType
+      alert("Публикация поста");
     } catch (e) {
       alert("Ошибка при публикации");
     } finally {
@@ -34,33 +35,73 @@ export default function PostEditorWizard() {
     }
   };
 
+  // Логика переходов по шагам в зависимости от выбранного postType
+  function nextStep() {
+    if (postType === "text") {
+      // текст пропускает все шаги, сразу к финалу
+      setStep(3);
+    } else if (postType === "photo") {
+      if (step === 1) setStep(2);
+      else if (step === 2) setStep(3);
+    } else if (postType === "video") {
+      // пока отдельный путь можно реализовать как single-step с загрузкой и просмотром видео
+      if (step === 1) setStep(4);
+    }
+  }
+  function prevStep() {
+    if (postType === "photo") {
+      if (step === 3) setStep(2);
+      else if (step === 2) setStep(1);
+    } else {
+      setStep(1);
+    }
+  }
+
   return (
     <div>
       {step === 1 && (
+        <StepTypeSelect selected={postType} setSelected={setPostType} />
+      )}
+      {postType === "photo" && step === 2 && (
         <StepUpload attachments={attachments} setAttachments={setAttachments} />
       )}
-      {step === 2 && (
+      {postType === "photo" && step === 3 && (
         <StepCrop
           attachments={attachments}
           croppedPreviews={croppedPreviews}
           setCroppedPreviews={setCroppedPreviews}
         />
       )}
-      {step === 3 && (
-        <StepText content={content} setContent={setContent} onSubmit={handleSubmit} isSubmitting={isSubmitting} />
+      {postType === "text" && step === 3 && (
+        <StepText
+          content={content}
+          setContent={setContent}
+          onSubmit={handleSubmit}
+          isSubmitting={isSubmitting}
+        />
+      )}
+      {postType === "video" && step === 4 && (
+        <div>
+          {/* Тут будет отдельный компонент загрузки видео */}
+          <p>Видео-загрузка и просмотр (делать отдельно)</p>
+        </div>
       )}
       <div className="flex justify-between mt-4 gap-4">
         <button
           disabled={step === 1}
           className="btn btn-secondary"
-          onClick={() => setStep((s) => s - 1)}
+          onClick={prevStep}
         >
           Назад
         </button>
         <button
-          disabled={step === 3}
+          disabled={
+            (postType === "photo" && step === 3) ||
+            (postType === "text" && step === 3) ||
+            (postType === "video" && step === 4)
+          }
           className="btn btn-primary"
-          onClick={() => setStep((s) => s + 1)}
+          onClick={nextStep}
         >
           Далее
         </button>

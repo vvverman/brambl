@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Cropper, CropperRef } from "react-advanced-cropper";
+import { Cropper, CropperRef, Coordinates } from "react-advanced-cropper";
 import "react-advanced-cropper/dist/style.css";
 
 interface StepCropProps {
@@ -14,6 +14,7 @@ interface FileWithPreview {
   id: string;
   file: File;
   preview: string;
+  type: "image";
 }
 
 const aspectRatios = [
@@ -23,18 +24,40 @@ const aspectRatios = [
   { label: "4:3", value: 4 / 3 },
 ];
 
+function calculateMaxCropCoordinates(imageWidth: number, imageHeight: number, aspectRatio: number): Coordinates {
+  let cropWidth = imageWidth;
+  let cropHeight = cropWidth / aspectRatio;
+  if (cropHeight > imageHeight) {
+    cropHeight = imageHeight;
+    cropWidth = cropHeight * aspectRatio;
+  }
+  const left = (imageWidth - cropWidth) / 2;
+  const top = (imageHeight - cropHeight) / 2;
+  return { left, top, width: cropWidth, height: cropHeight };
+}
+
 export default function StepCrop({ attachments, croppedPreviews, setCroppedPreviews }: StepCropProps) {
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const [aspectRatio, setAspectRatio] = useState(aspectRatios[0].value);
+  const [aspectRatio, setAspectRatio] = useState(aspectRatios[2].value);
   const [cropperRef, setCropperRef] = useState<CropperRef | null>(null);
+  const [imageSize, setImageSize] = useState<{width:number, height:number} | null>(null);
 
   useEffect(() => {
-    if (!attachments.length) {
-      setSelectedIndex(0);
-    } else if (selectedIndex >= attachments.length) {
-      setSelectedIndex(attachments.length - 1);
+    const img = new Image();
+    const current = attachments[selectedIndex];
+    if (!current) {
+      setImageSize(null);
+      return;
     }
-  }, [attachments, selectedIndex]);
+    img.src = current.preview;
+    img.onload = () => {
+      setImageSize({ width: img.naturalWidth, height: img.naturalHeight });
+      const coords = calculateMaxCropCoordinates(img.naturalWidth, img.naturalHeight, aspectRatio);
+      if (cropperRef) {
+        cropperRef.setCoordinates(coords);
+      }
+    };
+  }, [selectedIndex, aspectRatio, attachments, cropperRef]);
 
   function saveCrop() {
     if (cropperRef) {
@@ -48,11 +71,9 @@ export default function StepCrop({ attachments, croppedPreviews, setCroppedPrevi
     }
   }
 
-  if (attachments.length === 0) {
-    return <div>Нет файлов для кроппинга</div>;
-  }
-
+  if (attachments.length === 0) return <div>Нет файлов для кроппинга</div>;
   const current = attachments[selectedIndex];
+  if (!imageSize) return <div>Загрузка изображения...</div>;
 
   return (
     <div>
