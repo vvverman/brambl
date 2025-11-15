@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { submitPost } from "./actions";
 import StepUpload from "./steps/StepUpload";
 import StepCrop from "./steps/StepCrop";
 import StepText from "./steps/StepText";
@@ -17,12 +19,14 @@ export default function PostEditorWizard() {
   const [croppedPreviews, setCroppedPreviews] = useState<string[]>([]);
   const [content, setContent] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const queryClient = useQueryClient();
 
   const handleSubmit = async () => {
     setIsSubmitting(true);
     try {
-      // TODO: здесь вызвать функцию отправки поста на сервер
-      alert("Публикация поста");
+      await submitPost({ content, mediaUrls: attachments.map(a => a.preview), coverUrl: croppedPreviews[0], theme: "Разное" });
+      queryClient.invalidateQueries(["post-feed", "for-you"]);
+      alert("Пост опубликован");
     } catch (e) {
       alert("Ошибка при публикации");
     } finally {
