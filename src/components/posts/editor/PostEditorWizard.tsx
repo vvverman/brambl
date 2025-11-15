@@ -34,31 +34,18 @@ export default function PostEditorWizard() {
     }
   };
 
-  // Логика переходов по шагам в зависимости от выбранного postType
-  function nextStep() {
-    if (postType === "text") {
-      setStep(3);
-    } else if (postType === "photo") {
-      if (step === 1) setStep(2);
-      else if (step === 2) setStep(3);
-    } else if (postType === "video") {
-      if (step === 1) setStep(4);
-    }
-  }
-  function prevStep() {
-    if (postType === "photo") {
-      if (step === 3) setStep(2);
-      else if (step === 2) setStep(1);
-    } else {
-      setStep(1);
-    }
-  }
-
   function handleSelectType(type: PostType) {
     setPostType(type);
     if (type === "text") setStep(3);
     else if (type === "photo") setStep(2);
     else if (type === "video") setStep(4);
+  }
+
+  function handleCropNextStep() {
+    setStep(5);
+  }
+  function handleCropPrev() {
+    setStep(2);
   }
 
   return (
@@ -67,13 +54,20 @@ export default function PostEditorWizard() {
         <StepTypeSelect selected={postType} setSelected={handleSelectType} />
       )}
       {postType === "photo" && step === 2 && (
-        <StepUpload attachments={attachments} setAttachments={setAttachments} />
+        <StepUpload
+          attachments={attachments}
+          setAttachments={setAttachments}
+          onNext={() => setStep(3)}
+          onPrev={() => setStep(1)}
+        />
       )}
       {postType === "photo" && step === 3 && (
         <StepCrop
           attachments={attachments}
           croppedPreviews={croppedPreviews}
           setCroppedPreviews={setCroppedPreviews}
+          onNextStep={handleCropNextStep}
+          onPrev={handleCropPrev}
         />
       )}
       {postType === "text" && step === 3 && (
@@ -89,28 +83,13 @@ export default function PostEditorWizard() {
           <p>Видео-загрузка и просмотр (делать отдельно)</p>
         </div>
       )}
-      {/* Управляющие кнопки скрываем на первом шаге выбора */}
-      {(step !== 1) && (
-        <div className="flex justify-between mt-4 gap-4">
-          <button
-            disabled={step === 1}
-            className="btn btn-secondary"
-            onClick={prevStep}
-          >
-            Назад
-          </button>
-          <button
-            disabled={
-              (postType === "photo" && step === 3) ||
-              (postType === "text" && step === 3) ||
-              (postType === "video" && step === 4)
-            }
-            className="btn btn-primary"
-            onClick={nextStep}
-          >
-            Далее
-          </button>
-        </div>
+      {postType === "photo" && step === 5 && (
+        <StepText
+          content={content}
+          setContent={setContent}
+          onSubmit={handleSubmit}
+          isSubmitting={isSubmitting}
+        />
       )}
     </div>
   );

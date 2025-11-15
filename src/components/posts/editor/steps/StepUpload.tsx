@@ -1,21 +1,27 @@
 "use client";
 
 import { useEffect } from "react";
-import { useDroppable, DndContext, DragEndEvent } from "@dnd-kit/core";
+import { DndContext, DragEndEvent } from "@dnd-kit/core";
 import { arrayMove, SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from '@dnd-kit/utilities';
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { X } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface StepUploadProps {
   attachments: FileWithPreview[];
   setAttachments: (files: FileWithPreview[]) => void;
+  onNext: () => void;
+  onPrev: () => void;
 }
 
 interface FileWithPreview {
   id: string;
   file: File;
   preview: string;
-  type: "image"; // убрали видео из типа
+  type: "image";
 }
 
 function SortableItem({ id, preview, onRemove }: { id: string; preview: string; onRemove: () => void }) {
@@ -26,20 +32,42 @@ function SortableItem({ id, preview, onRemove }: { id: string; preview: string; 
   };
 
   return (
-    <div ref={setNodeRef} style={style} {...attributes} {...listeners} className="relative w-32 h-32 rounded-lg overflow-hidden border border-gray-300">
-      <img src={preview} alt="preview" className="w-full h-full object-cover" />
-      <button
+    <Card
+      ref={setNodeRef}
+      style={style}
+      {...attributes}
+      {...listeners}
+      className={cn("relative bg-muted/50 rounded-xl p-2 shadow w-[180px] flex flex-col items-center", "overflow-hidden")}
+    >
+      <Button
+        size="icon"
+        variant="ghost"
+        className="absolute top-2 right-2 z-10 bg-muted/70 hover:bg-destructive/80"
         onClick={onRemove}
-        className="absolute top-1 right-1 text-white bg-red-600 rounded-full px-1 hover:bg-red-700"
-        type="button"
+        aria-label="Удалить"
       >
-        ×
-      </button>
-    </div>
+        <X className="h-5 w-5" />
+      </Button>
+      <CardContent className="flex items-center justify-center p-0 w-full">
+        <img
+          src={preview}
+          alt="preview"
+          className="rounded-md w-full"
+          style={{
+            maxHeight: 250,
+            objectFit: "contain",
+            background: "#222",
+            pointerEvents: "none",
+            userSelect: "none"
+          }}
+          draggable={false}
+        />
+      </CardContent>
+    </Card>
   );
 }
 
-export default function StepUpload({ attachments, setAttachments }: StepUploadProps) {
+export default function StepUpload({ attachments, setAttachments, onNext, onPrev }: StepUploadProps) {
   const [files, setFiles] = useState<FileWithPreview[]>(attachments);
 
   useEffect(() => {
@@ -53,7 +81,7 @@ export default function StepUpload({ attachments, setAttachments }: StepUploadPr
   function onFileChange(event: React.ChangeEvent<HTMLInputElement>) {
     if (!event.target.files) return;
     const newFiles = Array.from(event.target.files)
-      .filter(file => file.type.startsWith("image")) // разрешаем только изображения
+      .filter(file => file.type.startsWith("image"))
       .map((file) => ({
         id: URL.createObjectURL(file),
         file,
@@ -77,8 +105,18 @@ export default function StepUpload({ attachments, setAttachments }: StepUploadPr
   }
 
   return (
-    <div>
-      <input type="file" multiple accept="image/*" onChange={onFileChange} className="mb-4" />
+    <div className="w-full">
+      <div className="flex items-center gap-6 mb-4">
+        <label htmlFor="upload-input">
+          <Button asChild variant="outline" className="cursor-pointer">
+            <span>
+              Выбрать файлы
+              <input id="upload-input" type="file" multiple accept="image/*" onChange={onFileChange} hidden />
+            </span>
+          </Button>
+        </label>
+        <span className="text-lg font-semibold">Число файлов: {files.length}</span>
+      </div>
       <DndContext onDragEnd={handleDragEnd}>
         <SortableContext items={files.map(f => f.id)} strategy={verticalListSortingStrategy}>
           <div className="flex gap-4 flex-wrap">
@@ -88,6 +126,22 @@ export default function StepUpload({ attachments, setAttachments }: StepUploadPr
           </div>
         </SortableContext>
       </DndContext>
+      <div className="flex justify-between mt-8">
+        <Button
+          variant="outline"
+          size="lg"
+          onClick={onPrev}
+        >
+          Назад
+        </Button>
+        <Button
+          onClick={onNext}
+          size="lg"
+          disabled={files.length === 0}
+        >
+          Далее
+        </Button>
+      </div>
     </div>
   );
 }

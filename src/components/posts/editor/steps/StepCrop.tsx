@@ -3,11 +3,17 @@
 import { useState, useEffect } from "react";
 import { Cropper, CropperRef, Coordinates } from "react-advanced-cropper";
 import "react-advanced-cropper/dist/style.css";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { X, ChevronLeft } from "lucide-react";
 
 interface StepCropProps {
   attachments: FileWithPreview[];
   croppedPreviews: string[];
   setCroppedPreviews: (previews: string[]) => void;
+  onComplete?: () => void;
+  onNextStep: () => void;
+  onPrev: () => void;
 }
 
 interface FileWithPreview {
@@ -36,15 +42,24 @@ function calculateMaxCropCoordinates(imageWidth: number, imageHeight: number, as
   return { left, top, width: cropWidth, height: cropHeight };
 }
 
-export default function StepCrop({ attachments, croppedPreviews, setCroppedPreviews }: StepCropProps) {
+export default function StepCrop({
+  attachments,
+  croppedPreviews,
+  setCroppedPreviews,
+  onComplete,
+  onNextStep,
+  onPrev,
+}: StepCropProps) {
+  const [localAttachments, setLocalAttachments] = useState<FileWithPreview[]>(attachments);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [aspectRatio, setAspectRatio] = useState(aspectRatios[2].value);
   const [cropperRef, setCropperRef] = useState<CropperRef | null>(null);
-  const [imageSize, setImageSize] = useState<{width:number, height:number} | null>(null);
+  const [imageSize, setImageSize] = useState<{ width: number; height: number } | null>(null);
+  const [localPreviews, setLocalPreviews] = useState<string[]>(croppedPreviews);
 
   useEffect(() => {
     const img = new Image();
-    const current = attachments[selectedIndex];
+    const current = localAttachments[selectedIndex];
     if (!current) {
       setImageSize(null);
       return;
@@ -57,64 +72,110 @@ export default function StepCrop({ attachments, croppedPreviews, setCroppedPrevi
         cropperRef.setCoordinates(coords);
       }
     };
-  }, [selectedIndex, aspectRatio, attachments, cropperRef]);
+  }, [selectedIndex, aspectRatio, localAttachments, cropperRef]);
 
   function saveCropAndNext() {
     if (cropperRef) {
       const canvas = cropperRef.getCanvas();
       if (canvas) {
         const dataUrl = canvas.toDataURL();
-        const newPreviews = [...croppedPreviews];
+        const newPreviews = [...localPreviews];
         newPreviews[selectedIndex] = dataUrl;
+        setLocalPreviews(newPreviews);
         setCroppedPreviews(newPreviews);
-        // Переход к следующему фото
-        if (selectedIndex < attachments.length - 1) {
+
+        const allCropped = newPreviews.length === localAttachments.length && newPreviews.every((p) => !!p);
+        if (selectedIndex < localAttachments.length - 1) {
           setSelectedIndex(selectedIndex + 1);
+        } else if (allCropped) {
+          if (onComplete) onComplete();
+          onNextStep();
         }
       }
     }
   }
 
-  if (attachments.length === 0) return <div>Нет файлов для кроппинга</div>;
-  const current = attachments[selectedIndex];
+  function removeCurrent() {
+    if (localAttachments.length === 0) return;
+    const newAttachments = localAttachments.filter((_, idx) => idx !== selectedIndex);
+    const newPreviews = localPreviews.filter((_, idx) => idx !== selectedIndex);
+    setLocalAttachments(newAttachments);
+    setLocalPreviews(newPreviews);
+    setCroppedPreviews(newPreviews);
+    if (selectedIndex >= newAttachments.length) {
+      setSelectedIndex(Math.max(0, newAttachments.length - 1));
+    }
+  }
+
+  if (localAttachments.length === 0) return <div>Нет файлов для кроппинга</div>;
+  const current = localAttachments[selectedIndex];
   if (!imageSize) return <div>Загрузка изображения...</div>;
 
   return (
-    <div>
-      <div className="mb-4 flex gap-2">
+    <div className="w-full">
+      <h2 className="text-2xl font-bold mb-2">Кроп картинок</h2>
+      <p className="text-sm text-muted-foreground mb-4">
+        Выберите соотношение сторон и область для каждой картинки
+      </p>
+
+      <div className="flex gap-2 mb-6">
         {aspectRatios.map(({ label, value }) => (
-          <button
+          <Button
             key={label}
-            className={`btn ${aspectRatio === value ? "btn-primary" : "btn-outline"}`}
+            variant={aspectRatio === value ? "default" : "outline"}
             onClick={() => setAspectRatio(value)}
           >
             {label}
-          </button>
+          </Button>
         ))}
       </div>
-      <div>
-        <Cropper
-          src={croppedPreviews[selectedIndex] || current.preview}
-          aspectRatio={aspectRatio}
-          onReady={setCropperRef}
-          className="w-full h-80 rounded-lg"
-          stencilProps={{ handlers: true, lines: true }}
-        />
+
+      <div className="relative flex w-full justify-center items-center mb-6">
+        <Button
+          variant="destructive"
+          size="icon"
+          className="absolute right-4 top-4 z-20"
+          onClick={removeCurrent}
+          aria-label="Удалить фото"
+        >
+          <X className="w-5 h-5" />
+        </Button>
+        <Card className="flex justify-center items-center bg-muted/30 p-4 rounded-xl w-fit">
+          <Cropper
+            src={localPreviews[selectedIndex] || current.preview}
+            aspectRatio={aspectRatio}
+            onReady={setCropperRef}
+            className="w-[340px] h-[340px] md:w-[500px] md:h-[500px] rounded-lg"
+            stencilProps={{ handlers: true, lines: true }}
+          />
+        </Card>
       </div>
-      <div className="flex gap-4 mt-4">
-        {attachments.map((att, index) => (
-          <button
+
+      <div className="flex gap-2 mb-6 justify-center flex-wrap">
+        {localAttachments.map((att, index) => (
+          <Button
             key={att.id}
-            className={`btn ${index === selectedIndex ? "btn-primary" : "btn-outline"}`}
+            variant={index === selectedIndex ? "default" : "outline"}
             onClick={() => setSelectedIndex(index)}
+            size="icon"
           >
             {index + 1}
-          </button>
+          </Button>
         ))}
       </div>
-      <button onClick={saveCropAndNext} className="btn btn-success mt-4">
-        Сохранить и далее
-      </button>
+
+      <div className="flex justify-between">
+        <Button
+          variant="outline"
+          size="lg"
+          onClick={onPrev}
+        >
+          <ChevronLeft className="w-5 h-5 mr-1" /> Назад
+        </Button>
+        <Button onClick={saveCropAndNext} size="lg">
+          {localPreviews.length === localAttachments.length ? "Далее" : "Сохранить и далее"}
+        </Button>
+      </div>
     </div>
   );
 }
