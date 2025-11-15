@@ -124,6 +124,11 @@ function Dock({
   );
 }
 
+const DockItemContext = createContext<{
+  width: MotionValue<number>;
+  isHovered: MotionValue<number>;
+} | null>(null);
+
 function DockItem({ children, className }: DockItemProps) {
   const ref = useRef<HTMLDivElement>(null);
 
@@ -145,31 +150,31 @@ function DockItem({ children, className }: DockItemProps) {
   const width = useSpring(widthTransform, spring);
 
   return (
-    <motion.div
-      ref={ref}
-      style={{ width }}
-      onHoverStart={() => isHovered.set(1)}
-      onHoverEnd={() => isHovered.set(0)}
-      onFocus={() => isHovered.set(1)}
-      onBlur={() => isHovered.set(0)}
-      className={cn(
-        'relative inline-flex items-center justify-center',
-        className
-      )}
-      tabIndex={0}
-      role='button'
-      aria-haspopup='true'
-    >
-      {Children.map(children, (child) =>
-        cloneElement(child as React.ReactElement<any>, { width, isHovered })
-      )}
-    </motion.div>
+    <DockItemContext.Provider value={{ width, isHovered }}>
+      <motion.div
+        ref={ref}
+        style={{ width }}
+        onHoverStart={() => isHovered.set(1)}
+        onHoverEnd={() => isHovered.set(0)}
+        onFocus={() => isHovered.set(1)}
+        onBlur={() => isHovered.set(0)}
+        className={cn(
+          'relative inline-flex items-center justify-center',
+          className
+        )}
+        tabIndex={0}
+        role='button'
+        aria-haspopup='true'
+      >
+        {children}
+      </motion.div>
+    </DockItemContext.Provider>
   );
 }
 
-function DockLabel({ children, className, ...rest }: DockLabelProps) {
-  const restProps = rest as Record<string, unknown>;
-  const isHovered = restProps['isHovered'] as MotionValue<number> | undefined;
+function DockLabel({ children, className }: DockLabelProps) {
+  const context = useContext(DockItemContext);
+  const isHovered = context?.isHovered;
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
@@ -202,10 +207,10 @@ function DockLabel({ children, className, ...rest }: DockLabelProps) {
   );
 }
 
-function DockIcon({ children, className, width }: DockIconProps) {
-  const widthMotionValue =
-    typeof width === 'number' ? useMotionValue(width) : width ?? useMotionValue(40);
-  const widthTransform = useTransform(widthMotionValue, (val) => val / 2);
+function DockIcon({ children, className }: DockIconProps) {
+  const context = useContext(DockItemContext);
+  const width = context?.width ?? useMotionValue(40);
+  const widthTransform = useTransform(width, (val) => val / 2);
 
   return (
     <motion.div

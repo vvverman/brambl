@@ -4,9 +4,9 @@ import FollowButton from "@/components/FollowButton";
 import FollowerCount from "@/components/FollowerCount";
 import Linkify from "@/components/Linkify";
 import UserAvatar from "@/components/UserAvatar";
-import UserGrid from "./UserGrid";
 import UserQuotes from "./UserQuotes";
 import UserMediaPosts from "./UserMediaPosts";
+import UserVideoPosts from "./UserVideoPosts";
 import prisma from "@/lib/prisma";
 import { FollowerInfo, getUserDataSelect, UserData } from "@/lib/types";
 import { formatNumber } from "@/lib/utils";
@@ -73,19 +73,13 @@ export default async function Page({ params }: PageProps) {
       <div className="w-full min-w-0 space-y-5">
         <UserProfile user={user} loggedInUserId={loggedInUser.id} />
         <Tabs defaultValue="posts">
-          <TabsList className="grid w-full grid-cols-4">
-            <TabsTrigger value="grid">Сетка</TabsTrigger>
+          <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="videos">Видео</TabsTrigger>
             <TabsTrigger value="posts">Посты</TabsTrigger>
-            <TabsTrigger value="quotes">Цитаты</TabsTrigger>
+            <TabsTrigger value="quotes">Тексты</TabsTrigger>
           </TabsList>
-          <TabsContent value="grid" className="p-0 border-none">
-            <UserGrid userId={user.id} loggedInUserId={loggedInUser.id} />
-          </TabsContent>
           <TabsContent value="videos" className="p-5">
-            <div className="text-center py-8 text-muted-foreground">
-              Пока пусто
-            </div>
+            <UserVideoPosts userId={user.id} loggedInUserId={loggedInUser.id} />
           </TabsContent>
           <TabsContent value="posts" className="p-5">
             <UserMediaPosts userId={user.id} loggedInUserId={loggedInUser.id} />

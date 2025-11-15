@@ -1,7 +1,7 @@
 import { validateRequest } from "@/auth";
 import { redirect } from "next/navigation";
 import { ReactNode } from "react";
-import MenuBar from "@/app/(main)/MenuBar";
+import MenuBar from "@/app/(main)/Sidebar";
 import SessionProvider from "@/app/(main)/SessionProvider";
 
 export default async function MessagesLayout({

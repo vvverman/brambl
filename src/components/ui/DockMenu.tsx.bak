@@ -1,0 +1,146 @@
+'use client';
+
+import Link from 'next/link';
+import { Dock, DockItem, DockIcon, DockLabel } from '@/components/ui/shadcn-io/dock';
+import { Home, Search, Bookmark, Users, UserCheck, User, Bell, MessageCircle, PlusCircle } from 'lucide-react';
+import { useSession } from '@/app/(main)/SessionProvider';
+import { usePostCreation } from '@/context/PostCreationContext';
+import kyInstance from '@/lib/ky';
+import { MessageCountInfo, NotificationCountInfo } from '@/lib/types';
+import { useQuery } from '@tanstack/react-query';
+
+export default function DockMenu() {
+  const { user } = useSession();
+  const { openDialog } = usePostCreation();
+
+  const { data: messagesData } = useQuery({
+    queryKey: ['unread-messages-count'],
+    queryFn: () =>
+      kyInstance.get('/api/messages/unread-count').json<MessageCountInfo>(),
+    initialData: { unreadCount: 0 },
+    refetchInterval: 60 * 1000,
+  });
+
+  const { data: notificationsData } = useQuery({
+    queryKey: ['unread-notification-count'],
+    queryFn: () =>
+      kyInstance
+        .get('/api/notifications/unread-count')
+        .json<NotificationCountInfo>(),
+    initialData: { unreadCount: 0 },
+    refetchInterval: 60 * 1000,
+  });
+
+  return (
+    <div className="hidden sm:block fixed bottom-0 left-1/2 max-w-4xl w-full -translate-x-1/2 px-4 pb-4 z-50">
+      <Dock
+        magnification={80}
+        distance={150}
+        panelHeight={64}
+        className="bg-gray-50 dark:bg-neutral-900 rounded-3xl shadow-lg px-4"
+      >
+        <DockItem className="aspect-square rounded-full bg-gray-200 dark:bg-neutral-800 flex items-center justify-center">
+          <button
+            aria-label="Опубликовать"
+            onClick={openDialog}
+            className="w-full h-full flex items-center justify-center rounded-full"
+            type="button"
+          >
+            <DockIcon>
+              <PlusCircle className="h-full w-full" />
+            </DockIcon>
+            <DockLabel>Опубликовать</DockLabel>
+          </button>
+        </DockItem>
+
+        <DockItem className="aspect-square rounded-full bg-gray-200 dark:bg-neutral-800 flex items-center justify-center">
+          <Link href="/" aria-label="Home" tabIndex={-1}>
+            <DockIcon>
+              <Home className="h-full w-full" />
+            </DockIcon>
+            <DockLabel>Home</DockLabel>
+          </Link>
+        </DockItem>
+
+        <DockItem className="aspect-square rounded-full bg-gray-200 dark:bg-neutral-800 flex items-center justify-center">
+          <Link href="/search" aria-label="Search" tabIndex={-1}>
+            <DockIcon>
+              <Search className="h-full w-full" />
+            </DockIcon>
+            <DockLabel>Search</DockLabel>
+          </Link>
+        </DockItem>
+
+        <DockItem className="aspect-square rounded-full bg-gray-200 dark:bg-neutral-800 flex items-center justify-center">
+          <Link href="/messages" aria-label="Messages" tabIndex={-1}>
+            <div className="relative">
+              <DockIcon>
+                <MessageCircle className="h-full w-full" />
+              </DockIcon>
+              {!!messagesData.unreadCount && (
+                <span className="absolute -right-1 -top-1 rounded-full bg-primary px-1 text-xs font-medium tabular-nums text-primary-foreground">
+                  {messagesData.unreadCount}
+                </span>
+              )}
+            </div>
+            <DockLabel>Messages</DockLabel>
+          </Link>
+        </DockItem>
+
+        <DockItem className="aspect-square rounded-full bg-gray-200 dark:bg-neutral-800 flex items-center justify-center">
+          <Link href="/communities" aria-label="Communities" tabIndex={-1}>
+            <DockIcon>
+              <Users className="h-full w-full" />
+            </DockIcon>
+            <DockLabel>Communities</DockLabel>
+          </Link>
+        </DockItem>
+
+        <DockItem className="aspect-square rounded-full bg-gray-200 dark:bg-neutral-800 flex items-center justify-center">
+          <Link href="/friends" aria-label="Friends" tabIndex={-1}>
+            <DockIcon>
+              <UserCheck className="h-full w-full" />
+            </DockIcon>
+            <DockLabel>Friends</DockLabel>
+          </Link>
+        </DockItem>
+
+        <DockItem className="aspect-square rounded-full bg-gray-200 dark:bg-neutral-800 flex items-center justify-center">
+          <Link href="/notifications" aria-label="Notifications" tabIndex={-1}>
+            <div className="relative">
+              <DockIcon>
+                <Bell className="h-full w-full" />
+              </DockIcon>
+              {!!notificationsData.unreadCount && (
+                <span className="absolute -right-1 -top-1 rounded-full bg-primary px-1 text-xs font-medium tabular-nums text-primary-foreground">
+                  {notificationsData.unreadCount}
+                </span>
+              )}
+            </div>
+            <DockLabel>Notifications</DockLabel>
+          </Link>
+        </DockItem>
+
+        <DockItem className="aspect-square rounded-full bg-gray-200 dark:bg-neutral-800 flex items-center justify-center">
+          <Link href="/bookmarks" aria-label="Bookmarks" tabIndex={-1}>
+            <DockIcon>
+              <Bookmark className="h-full w-full" />
+            </DockIcon>
+            <DockLabel>Bookmarks</DockLabel>
+          </Link>
+        </DockItem>
+
+        {user && (
+          <DockItem className="aspect-square rounded-full bg-gray-200 dark:bg-neutral-800 flex items-center justify-center">
+            <Link href={`/users/${user.username}`} aria-label="Profile" tabIndex={-1}>
+              <DockIcon>
+                <User className="h-full w-full" />
+              </DockIcon>
+              <DockLabel>Profile</DockLabel>
+            </Link>
+          </DockItem>
+        )}
+      </Dock>
+    </div>
+  );
+}

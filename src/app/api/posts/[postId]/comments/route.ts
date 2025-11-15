@@ -1,6 +1,6 @@
 import { validateRequest } from "@/auth";
 import prisma from "@/lib/prisma";
-import { getCommentDataInclude, CommentsPage } from "@/lib/types";
+import { getCommentDataSelect, CommentsPage } from "@/lib/types";
 
 const COMMENTS_PAGE_SIZE = 10;
 
@@ -21,7 +21,7 @@ export async function GET(
 
     const comments = await prisma.comment.findMany({
       where: { postId },
-      include: getCommentDataInclude(loggedInUser.id),
+      include: getCommentDataSelect(loggedInUser.id),
       orderBy: { createdAt: "desc" },
       take: COMMENTS_PAGE_SIZE + 1,
       ...(cursor && { skip: 1, cursor: { id: cursor } }),

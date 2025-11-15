@@ -4,7 +4,7 @@ const nextConfig = {
     appDir: true,
   },
   images: {
-    domains: ['brambl.hb.vkcs.cloud'],
+    domains: ['brambl.hb.vkcs.cloud', 'hb.vkcs.cloud'],
   },
 };
 
