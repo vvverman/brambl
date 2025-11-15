@@ -81,15 +81,6 @@ export default function DockMenu() {
         </DockItem>
 
         <DockItem className="aspect-square rounded-full flex items-center justify-center">
-          <Link href="/following" aria-label="Following" tabIndex={-1}>
-            <DockIcon>
-              <Users className="h-6 w-6 scale-125" />
-            </DockIcon>
-            <DockLabel>Following</DockLabel>
-          </Link>
-        </DockItem>
-
-        <DockItem className="aspect-square rounded-full flex items-center justify-center">
           <Link href="/followers" aria-label="Followers" tabIndex={-1}>
             <DockIcon>
               <UserCheck className="h-6 w-6 scale-125" />
