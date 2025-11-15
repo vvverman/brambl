@@ -5,6 +5,7 @@ import MobileNavigation from "@/components/navigation/MobileNavigation";
 import { PostCreationProvider } from "@/context/PostCreationContext";
 import PostEditorDialog from "@/components/posts/editor/PostEditorDialog";
 import DockMenu from '@/components/ui/DockMenu';
+import { Toaster } from "sonner";
 
 export default async function Layout({
   children,
@@ -34,6 +35,7 @@ export default async function Layout({
         </div>
         {/* Глобальный диалог создания поста */}
         <PostEditorDialog />
+        <Toaster position="top-center" richColors />
       </PostCreationProvider>
     </SessionProvider>
   );

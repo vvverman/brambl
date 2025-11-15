@@ -11,7 +11,7 @@ export default function PostEditorDialog() {
     <Dialog open={open} onOpenChange={closeDialog}>
       <DialogContent className="max-w-4xl">
         <DialogTitle>Создать пост</DialogTitle>
-        <PostEditorWizard />
+        <PostEditorWizard onSuccess={closeDialog} />
       </DialogContent>
     </Dialog>
   );

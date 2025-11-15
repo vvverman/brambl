@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { usePostCreation } from "@/context/PostCreationContext";
 import StepTypeSelect from "./steps/StepTypeSelect";
 import StepUpload from "./steps/StepUpload";
@@ -17,7 +18,11 @@ interface FileWithPreview {
   type: "image" | "video";
 }
 
-export default function PostEditorWizard() {
+interface PostEditorWizardProps {
+  onSuccess?: () => void;
+}
+
+export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
   const { userId } = usePostCreation();
   const queryClient = useQueryClient();
 
@@ -87,7 +92,10 @@ export default function PostEditorWizard() {
 
       queryClient.invalidateQueries(["post-feed", "user-posts", userId]);
 
-      alert("Пост успешно опубликован");
+      toast.success("Пост успешно опубликован");
+
+      if (onSuccess) onSuccess();
+
       setContent("");
       setAttachments([]);
       setCroppedPreviews([]);
