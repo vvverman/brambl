@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+
 interface StepTypeSelectProps {
   selected: "text" | "photo" | "video";
   setSelected: (value: "text" | "photo" | "video") => void;
@@ -17,18 +19,15 @@ export default function StepTypeSelect({ selected, setSelected }: StepTypeSelect
       <h2 className="text-2xl font-bold mb-4">Выберите тип поста</h2>
       <div className="flex gap-6">
         {TYPES.map(type => (
-          <button
+          <Button
             key={type.key}
+            variant={selected === type.key ? 'default' : 'outline'}
             onClick={() => setSelected(type.key as "text" | "photo" | "video")}
-            className={`px-8 py-6 text-lg rounded-xl border
-              ${selected === type.key
-                ? "bg-primary text-white border-primary"
-                : "bg-secondary text-secondary-foreground border-muted hover:bg-accent"}
-              shadow transition`}
+            className="px-8 py-6 text-lg rounded-xl shadow transition"
             style={{ minWidth: 180 }}
           >
             {type.label}
-          </button>
+          </Button>
         ))}
       </div>
     </div>

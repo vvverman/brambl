@@ -10,9 +10,20 @@ export async function POST(request: Request) {
     const body = await request.json();
     const { type, content, images, postCategoryId } = body;
 
-    // Проверяем, что выбранная категория передана
+    if (!type) {
+      return NextResponse.json({ error: "post type is required" }, { status: 400 });
+    }
     if (!postCategoryId) {
-      return NextResponse.json({ error: "postCategoryId is required" }, { status: 400 });
+      return NextResponse.json({ error: "postCategoryId (category name) is required" }, { status: 400 });
+    }
+
+    // Ищем категорию по названию (postCategoryId содержит название)
+    const category = await prisma.category.findUnique({
+      where: { name: postCategoryId },
+    });
+
+    if (!category) {
+      return NextResponse.json({ error: "Invalid category name" }, { status: 400 });
     }
 
     const post = await prisma.post.create({
@@ -20,8 +31,13 @@ export async function POST(request: Request) {
         userId: user.id,
         type,
         content,
-        images,
-        postCategoryId,
+        postCategoryId: category.id, // Здесь используем id найденной категории
+        attachments: {
+          create: images.map((url: string) => ({
+            type: "IMAGE",
+            url,
+          })),
+        },
       },
     });
 

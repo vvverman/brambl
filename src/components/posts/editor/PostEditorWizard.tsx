@@ -4,7 +4,6 @@ import { useState, useEffect } from "react";
 import StepTypeSelect from "./steps/StepTypeSelect";
 import StepUpload from "./steps/StepUpload";
 import StepCrop from "./steps/StepCrop";
-import StepText from "./steps/StepText";
 import StepCategory from "./steps/StepCategory";
 
 type PostType = "text" | "photo" | "video";
@@ -40,21 +39,43 @@ export default function PostEditorWizard() {
   }, []);
 
   const handleSubmit = async () => {
+    if (!postType) {
+      alert("Выберите тип поста");
+      return;
+    }
+    if (!category) {
+      alert("Выберите категорию поста");
+      return;
+    }
+    if (postType !== "text" && croppedPreviews.length === 0) {
+      alert("Добавьте хотя бы одно изображение");
+      return;
+    }
+
     setIsSubmitting(true);
     try {
+      const payload = {
+        type: postType,
+        content,
+        postCategoryId: category,
+        images: postType === "text" ? [] : croppedPreviews,
+      };
+      console.log("Отправляем пост:", payload);
+
       const response = await fetch("/api/posts", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          type: postType,
-          content,
-          images: croppedPreviews,
-          postCategoryId: category,
-        }),
+        body: JSON.stringify(payload),
       });
-      if (!response.ok) throw new Error("Ошибка публикации");
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        alert("Ошибка при публикации: " + (errorData.error ?? "Неизвестная ошибка"));
+        setIsSubmitting(false);
+        return;
+      }
       alert("Пост успешно опубликован");
       setContent("");
       setAttachments([]);
@@ -62,7 +83,7 @@ export default function PostEditorWizard() {
       setCategory("");
       setStep(1);
     } catch (error) {
-      alert("Ошибка при публикации");
+      alert("Ошибка при публикации: " + error.message);
     } finally {
       setIsSubmitting(false);
     }
@@ -70,13 +91,13 @@ export default function PostEditorWizard() {
 
   function handleSelectType(type: PostType) {
     setPostType(type);
-    if (type === "text") setStep(3);
+    if (type === "text") setStep(4);
     else if (type === "photo") setStep(2);
     else if (type === "video") setStep(4);
   }
 
   function handleCropNextStep() {
-    setStep(5);
+    setStep(4);
   }
   function handleCropPrev() {
     setStep(2);
@@ -88,21 +109,14 @@ export default function PostEditorWizard() {
 
   function handleCategoryPrev() {
     if (postType === "photo") setStep(3);
-    else setStep(3);
+    else setStep(1);
   }
 
   return (
     <div>
-      {step === 1 && (
-        <StepTypeSelect selected={postType} setSelected={handleSelectType} />
-      )}
+      {step === 1 && <StepTypeSelect selected={postType} setSelected={handleSelectType} />}
       {postType === "photo" && step === 2 && (
-        <StepUpload
-          attachments={attachments}
-          setAttachments={setAttachments}
-          onNext={() => setStep(3)}
-          onPrev={() => setStep(1)}
-        />
+        <StepUpload attachments={attachments} setAttachments={setAttachments} onNext={() => setStep(3)} onPrev={() => setStep(1)} />
       )}
       {postType === "photo" && step === 3 && (
         <StepCrop
@@ -113,7 +127,7 @@ export default function PostEditorWizard() {
           onPrev={handleCropPrev}
         />
       )}
-      {(postType === "text" && step === 3) || (postType === "photo" && step === 4) ? (
+      {step === 4 && (
         <StepCategory
           category={category}
           setCategory={setCategory}
@@ -124,20 +138,6 @@ export default function PostEditorWizard() {
           setTextValue={setContent}
           categories={categories}
         />
-      ) : (
-        postType === "text" && step === 3 && (
-          <StepText
-            content={content}
-            setContent={setContent}
-            onSubmit={() => setStep(step + 1)}
-            isSubmitting={isSubmitting}
-          />
-        )
-      )}
-      {postType === "video" && step === 4 && (
-        <div>
-          <p>Видео-загрузка и просмотр (делать отдельно)</p>
-        </div>
       )}
     </div>
   );
