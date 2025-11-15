@@ -1,6 +1,5 @@
 import { validateRequest } from "@/auth";
 import { redirect } from "next/navigation";
-import Sidebar from "./Sidebar";
 import SessionProvider from "./SessionProvider";
 import MobileNavigation from "@/components/navigation/MobileNavigation";
 import { PostCreationProvider } from "@/context/PostCreationContext";
@@ -25,10 +24,7 @@ export default async function Layout({
       <PostCreationProvider>
         {/* Десктоп */}
         <div className="hidden sm:flex min-h-screen">
-          <main className="flex-1 px-5">
-            {children}
-            <DockMenu />
-          </main>
+          <main className="flex-1">{children}<DockMenu /></main>
         </div>
         {/* Мобильная версия */}
         <div className="sm:hidden">
