@@ -25,8 +25,7 @@ export default async function Layout({
       <PostCreationProvider>
         {/* Десктоп */}
         <div className="hidden sm:flex min-h-screen">
-          <Sidebar className="sticky top-0 h-screen w-[275px] flex-none px-5 py-5" />
-          <main className="flex-1 pr-5">
+          <main className="flex-1 px-5">
             {children}
             <DockMenu />
           </main>
