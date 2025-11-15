@@ -2,16 +2,18 @@
 
 import Link from 'next/link';
 import { Dock, DockItem, DockIcon, DockLabel } from '@/components/ui/shadcn-io/dock';
-import { Home, Search, Bookmark, Users, UserCheck, User, Bell, MessageCircle, PlusCircle } from 'lucide-react';
+import { Home, Search, Bookmark, Users, UserCheck, User, Bell, MessageCircle, PlusCircle, Sun, Moon } from 'lucide-react';
 import { useSession } from '@/app/(main)/SessionProvider';
 import { usePostCreation } from '@/context/PostCreationContext';
 import kyInstance from '@/lib/ky';
 import { MessageCountInfo, NotificationCountInfo } from '@/lib/types';
 import { useQuery } from '@tanstack/react-query';
+import { useTheme } from "next-themes";
 
 export default function DockMenu() {
   const { user } = useSession();
   const { openDialog } = usePostCreation();
+  const { theme, setTheme } = useTheme();
 
   const { data: messagesData } = useQuery({
     queryKey: ['unread-messages-count'],
@@ -30,6 +32,8 @@ export default function DockMenu() {
     initialData: { unreadCount: 0 },
     refetchInterval: 60 * 1000,
   });
+
+  const toggleTheme = () => setTheme(theme === "dark" ? "light" : "dark");
 
   return (
     <div className="hidden sm:block fixed bottom-0 left-1/2 max-w-4xl w-full -translate-x-1/2 px-4 pb-4 z-50">
@@ -124,6 +128,22 @@ export default function DockMenu() {
             </div>
             <DockLabel>Messages</DockLabel>
           </Link>
+        </DockItem>
+
+        <DockItem className="aspect-square rounded-full flex items-center justify-center">
+          <button
+            aria-label="Сменить тему"
+            onClick={toggleTheme}
+            className="w-full h-full flex items-center justify-center rounded-full"
+            type="button"
+          >
+            <DockIcon>
+              {theme === "dark"
+                ? <Sun className="h-6 w-6 scale-125" />
+                : <Moon className="h-6 w-6 scale-125" />}
+            </DockIcon>
+            <DockLabel>{theme === "dark" ? "Светлая" : "Тёмная"}</DockLabel>
+          </button>
         </DockItem>
       </Dock>
     </div>
