@@ -9,10 +9,10 @@ interface MasonryGridProps {
 
 export default function MasonryGrid({ children }: MasonryGridProps) {
   const breakpointColumns = {
-    default: 5,  // Desktop: 5 колонок
-    1536: 4,     // Large: 4 колонки
-    1280: 3,     // Medium: 3 колонки
-    1024: 2,     // Tablet: 2 колонки
+    default: 6,  // Desktop: 6 колонок
+    1536: 5,     // Large: 5 колонок
+    1280: 4,     // Medium: 4 колонки
+    1024: 3,     // Tablet: 3 колонки
     640: 1,      // Mobile: 1 колонка
   };
 
