@@ -1,9 +1,10 @@
 "use client";
 
-import dynamic from "next/dynamic";
+import dynamic from 'next/dynamic';
 
-const AdminApp = dynamic(() => import("./AdminApp"), { ssr: false });
+const AdminApp = dynamic(() => import('./AdminApp'), { ssr: false });
 
-export default function AdminPage() {
+export default function Page() {
   return <AdminApp />;
 }
+

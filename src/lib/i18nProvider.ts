@@ -1,13 +1,9 @@
-import polyglotI18nProvider from 'ra-i18n-polyglot';
-import russianMessages from 'ra-language-russian';
-
-const messages = {
-    ru: russianMessages,
-};
+import defaultMessages from "ra-language-english";
+import polyglotI18nProvider from "ra-i18n-polyglot";
 
 export const i18nProvider = polyglotI18nProvider(
-    locale => messages[locale] || messages.ru,
-    'ru',
+  () => defaultMessages,
+  "en",
+  [{ name: "en", value: "English" }],
+  { allowMissing: true },
 );
-
-export default i18nProvider;
