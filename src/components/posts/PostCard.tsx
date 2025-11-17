@@ -10,6 +10,7 @@ import BookmarkButton from "./BookmarkButton";
 import PostMoreButton from "./PostMoreButton";
 import { useSession } from "@/app/(main)/SessionProvider";
 import { MessageSquare } from "lucide-react";
+import PostMediaGallery from "./PostMediaGallery";
 
 interface PostCardProps {
   post: PostData;
@@ -18,12 +19,10 @@ interface PostCardProps {
 const baseFont = "Roboto, sans-serif";
 const LINE_HEIGHT_PX = 17;
 
-type PostType = "NO_COVER" | "RATIO_4_3" | "RATIO_1_1" | "RATIO_3_4" | "RATIO_9_16";
-
 export default function PostCard({ post }: PostCardProps) {
   const { user } = useSession();
-  const coverUrl = post.coverUrl || (post.attachments.length > 0 ? post.attachments[0].url : null);
-  const [postType, setPostType] = useState<PostType>("NO_COVER");
+  const attachments = post.attachments || [];
+  const [postType, setPostType] = useState("NO_COVER");
 
   const cardRef = useRef<HTMLDivElement>(null);
   const controlsRef = useRef<HTMLDivElement>(null);
@@ -31,7 +30,7 @@ export default function PostCard({ post }: PostCardProps) {
   const [lineClamp, setLineClamp] = useState<number | undefined>(undefined);
 
   useLayoutEffect(() => {
-    if (!coverUrl && cardRef.current && controlsRef.current) {
+    if (attachments.length === 0 && cardRef.current && controlsRef.current) {
       const width = cardRef.current.offsetWidth;
       const maxHeight = width * 16 / 9;
       const controlsHeight = controlsRef.current.offsetHeight;
@@ -43,24 +42,7 @@ export default function PostCard({ post }: PostCardProps) {
       setMaxCardHeight(undefined);
       setLineClamp(undefined);
     }
-  }, [coverUrl, post.content]);
-
-  useLayoutEffect(() => {
-    if (!coverUrl) {
-      setPostType("NO_COVER");
-      return;
-    }
-    const img = new window.Image();
-    img.onload = () => {
-      const aspectRatio = img.naturalWidth / img.naturalHeight;
-      if (Math.abs(aspectRatio - 4 / 3) < 0.05) setPostType("RATIO_4_3");
-      else if (Math.abs(aspectRatio - 1) < 0.05) setPostType("RATIO_1_1");
-      else if (Math.abs(aspectRatio - 3 / 4) < 0.05) setPostType("RATIO_3_4");
-      else if (Math.abs(aspectRatio - 9 / 16) < 0.05) setPostType("RATIO_9_16");
-      else setPostType("RATIO_1_1");
-    };
-    img.src = coverUrl;
-  }, [coverUrl]);
+  }, [attachments.length, post.content]);
 
   // Абсолютная ссылка только для фона, pointer-events: none
   const PostLinkLayer = (
@@ -90,100 +72,55 @@ export default function PostCard({ post }: PostCardProps) {
   );
 
   return (
-    <article ref={cardRef}
+    <article
+      ref={cardRef}
       className="relative overflow-hidden rounded-2xl w-full flex flex-col bg-[hsl(var(--card))] text-[hsl(var(--card-foreground))]"
       style={{
         fontFamily: baseFont,
         fontSize: "13px",
         lineHeight: `${LINE_HEIGHT_PX}px`,
-        maxHeight: !coverUrl ? maxCardHeight : undefined
-      }}>
+        maxHeight: attachments.length === 0 ? maxCardHeight : undefined
+      }}
+    >
       {PostLinkLayer}
-      {/* Без обложки */}
-      {postType === "NO_COVER" && (
-        <div className="flex flex-col gap-1 w-full px-3 py-1.5">
-          <div className="flex flex-col mb-1">
-            <span className="font-bold" style={{ fontFamily: baseFont, fontSize: "13px", lineHeight: `${LINE_HEIGHT_PX}px` }}>
-              {post.user.displayName}
-            </span>
-            <div className="flex items-center gap-2 mt-0.5">
-              <UserTooltip user={post.user}>
-                <span className="relative z-40">
-                  <UserAvatar avatarUrl={post.user.avatarUrl} size={24} />
-                </span>
-              </UserTooltip>
-              <span className="relative z-40 hover:underline font-extralight" style={{ fontFamily: baseFont, fontSize: "13px", lineHeight: `${LINE_HEIGHT_PX}px` }}>
-                @{post.user.username}
+
+      {/* Галерея поста вместо обложки */}
+      {attachments.length > 0 && <PostMediaGallery attachments={attachments} />}
+
+      {/* Отображение данных поста */}
+      <div className={`flex flex-col gap-1 w-full px-3 py-1.5 ${attachments.length > 0 ? 'rounded-b-2xl' : ''} bg-[hsl(var(--card))]`}>
+        <div className="flex flex-col mb-1">
+          <span className="font-bold" style={{ fontFamily: baseFont, fontSize: "13px", lineHeight: `${LINE_HEIGHT_PX}px` }}>
+            {post.user.displayName}
+          </span>
+          <div className="flex items-center gap-2 mt-0.5">
+            <UserTooltip user={post.user}>
+              <span className="relative z-40">
+                <UserAvatar avatarUrl={post.user.avatarUrl} size={24} />
               </span>
-            </div>
-          </div>
-          <div
-            className="break-words font-extralight"
-            style={{
-              fontFamily: baseFont,
-              fontSize: "13px",
-              lineHeight: `${LINE_HEIGHT_PX}px`,
-              display: "-webkit-box",
-              WebkitBoxOrient: "vertical",
-              WebkitLineClamp: lineClamp || 1,
-              overflow: "hidden",
-              textOverflow: "ellipsis"
-            }}>
-            {post.content}
-          </div>
-          {ControlsPanel()}
-        </div>
-      )}
-      {/* 4:3, 1:1, 3:4 */}
-      {["RATIO_4_3", "RATIO_1_1", "RATIO_3_4"].includes(postType) && coverUrl && (
-        <>
-          <div className="relative w-full bg-[hsl(var(--card))] rounded-t-2xl">
-            <img src={coverUrl} alt="Обложка поста" style={{ width: "100%", height: "auto", display: "block", borderTopLeftRadius: "0.75rem", borderTopRightRadius: "0.75rem" }} draggable={false} />
-          </div>
-          <div className="flex flex-col gap-1 w-full px-3 py-1.5 bg-[hsl(var(--card))] rounded-b-2xl">
-            <div className="flex flex-col mb-1">
-              <span className="font-bold" style={{ fontFamily: baseFont, fontSize: "13px", lineHeight: `${LINE_HEIGHT_PX}px` }}>{post.user.displayName}</span>
-              <div className="flex items-center gap-2 mt-0.5">
-                <UserTooltip user={post.user}>
-                  <span className="relative z-40"><UserAvatar avatarUrl={post.user.avatarUrl} size={24} /></span>
-                </UserTooltip>
-                <span className="relative z-40 hover:underline font-extralight" style={{ fontFamily: baseFont, fontSize: "13px", lineHeight: `${LINE_HEIGHT_PX}px` }}>@{post.user.username}</span>
-              </div>
-            </div>
-            <div className="break-words font-extralight" style={{ fontFamily: baseFont, fontSize: "13px", lineHeight: `${LINE_HEIGHT_PX}px`, display: "-webkit-box", WebkitLineClamp: 4, WebkitBoxOrient: "vertical", overflow: "hidden", textOverflow: "ellipsis" }}>{post.content}</div>
-            {ControlsPanel()}
-          </div>
-        </>
-      )}
-      {/* 9:16 */}
-      {postType === "RATIO_9_16" && coverUrl && (
-        <div className="relative w-full bg-[hsl(var(--card))] rounded-2xl">
-          <img src={coverUrl} alt="Обложка поста" style={{ width: "100%", height: "auto", display: "block", borderRadius: "1rem" }} draggable={false} />
-          <div style={{
-            position: "absolute",
-            bottom: 0,
-            left: 0,
-            right: 0,
-            height: "50%",
-            background: "linear-gradient(to top, rgba(0,0,0,0.8), transparent)",
-            borderRadius: "0 0 1rem 1rem",
-            zIndex: 10
-          }} />
-          <div className="absolute bottom-0 left-0 right-0 flex flex-col gap-1 px-3 py-1.5 z-30" style={{ color: "#fff" }}>
-            <div className="flex flex-col mb-1">
-              <span className="font-bold" style={{ fontFamily: baseFont, fontSize: "13px", lineHeight: `${LINE_HEIGHT_PX}px`, color: "#fff" }}>{post.user.displayName}</span>
-              <div className="flex items-center gap-2 mt-0.5">
-                <UserTooltip user={post.user}>
-                  <span className="relative z-40"><UserAvatar avatarUrl={post.user.avatarUrl} size={24} /></span>
-                </UserTooltip>
-                <span className="relative z-40 hover:underline font-extralight" style={{ fontFamily: baseFont, fontSize: "13px", lineHeight: `${LINE_HEIGHT_PX}px`, color: "#fff" }}>@{post.user.username}</span>
-              </div>
-            </div>
-            <div className="break-words font-extralight" style={{ fontFamily: baseFont, fontSize: "13px", lineHeight: `${LINE_HEIGHT_PX}px`, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", textOverflow: "ellipsis", color: "#fff" }}>{post.content}</div>
-            {ControlsPanel({}, { color: "#fff" }, true)}
+            </UserTooltip>
+            <span className="relative z-40 hover:underline font-extralight" style={{ fontFamily: baseFont, fontSize: "13px", lineHeight: `${LINE_HEIGHT_PX}px` }}>
+              @{post.user.username}
+            </span>
           </div>
         </div>
-      )}
+        <div
+          className="break-words font-extralight"
+          style={{
+            fontFamily: baseFont,
+            fontSize: "13px",
+            lineHeight: `${LINE_HEIGHT_PX}px`,
+            display: "-webkit-box",
+            WebkitBoxOrient: "vertical",
+            WebkitLineClamp: lineClamp || 1,
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+          }}
+        >
+          {post.content}
+        </div>
+        {ControlsPanel()}
+      </div>
     </article>
   );
 }

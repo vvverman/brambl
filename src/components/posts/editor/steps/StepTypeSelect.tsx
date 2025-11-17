@@ -17,7 +17,7 @@ export default function StepTypeSelect({ selected, setSelected }: StepTypeSelect
   return (
     <div className="flex flex-col items-center gap-8 py-8">
       <h2 className="text-2xl font-bold mb-4">Выберите тип поста</h2>
-      <div className="flex gap-6">
+      <div className="flex flex-col gap-6">
         {TYPES.map(type => (
           <Button
             key={type.key}

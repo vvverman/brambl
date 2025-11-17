@@ -1,10 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
 import { DndContext, DragEndEvent } from "@dnd-kit/core";
 import { arrayMove, SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from '@dnd-kit/utilities';
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { X } from "lucide-react";
@@ -43,8 +41,9 @@ function SortableItem({ id, preview, onRemove }: { id: string; preview: string; 
         size="icon"
         variant="ghost"
         className="absolute top-2 right-2 z-10 bg-muted/70 hover:bg-destructive/80"
-        onClick={onRemove}
+        onClick={e => { e.stopPropagation(); onRemove(); }}
         aria-label="Удалить"
+        tabIndex={0}
       >
         <X className="h-5 w-5" />
       </Button>
@@ -68,15 +67,6 @@ function SortableItem({ id, preview, onRemove }: { id: string; preview: string; 
 }
 
 export default function StepUpload({ attachments, setAttachments, onNext, onPrev }: StepUploadProps) {
-  const [files, setFiles] = useState<FileWithPreview[]>(attachments);
-
-  useEffect(() => {
-    setFiles(attachments);
-  }, [attachments]);
-
-  useEffect(() => {
-    setAttachments(files);
-  }, [files, setAttachments]);
 
   function onFileChange(event: React.ChangeEvent<HTMLInputElement>) {
     if (!event.target.files) return;
@@ -88,19 +78,19 @@ export default function StepUpload({ attachments, setAttachments, onNext, onPrev
         preview: URL.createObjectURL(file),
         type: "image",
       }));
-    setFiles((prev) => [...prev, ...newFiles]);
+    setAttachments([...attachments, ...newFiles]);
   }
 
   function handleRemove(id: string) {
-    setFiles(files.filter((f) => f.id !== id));
+    setAttachments(attachments.filter((f) => f.id !== id));
   }
 
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event;
     if (over && active.id !== over.id) {
-      const oldIndex = files.findIndex(f => f.id === active.id);
-      const newIndex = files.findIndex(f => f.id === over.id);
-      setFiles((files) => arrayMove(files, oldIndex, newIndex));
+      const oldIndex = attachments.findIndex(f => f.id === active.id);
+      const newIndex = attachments.findIndex(f => f.id === over.id);
+      setAttachments(arrayMove(attachments, oldIndex, newIndex));
     }
   }
 
@@ -115,12 +105,12 @@ export default function StepUpload({ attachments, setAttachments, onNext, onPrev
             </span>
           </Button>
         </label>
-        <span className="text-lg font-semibold">Число файлов: {files.length}</span>
+        <span className="text-lg font-semibold">Число файлов: {attachments.length}</span>
       </div>
       <DndContext onDragEnd={handleDragEnd}>
-        <SortableContext items={files.map(f => f.id)} strategy={verticalListSortingStrategy}>
+        <SortableContext items={attachments.map(f => f.id)} strategy={verticalListSortingStrategy}>
           <div className="flex gap-4 flex-wrap">
-            {files.map((file) => (
+            {attachments.map((file) => (
               <SortableItem key={file.id} id={file.id} preview={file.preview} onRemove={() => handleRemove(file.id)} />
             ))}
           </div>
@@ -137,7 +127,7 @@ export default function StepUpload({ attachments, setAttachments, onNext, onPrev
         <Button
           onClick={onNext}
           size="lg"
-          disabled={files.length === 0}
+          disabled={attachments.length === 0}
         >
           Далее
         </Button>
