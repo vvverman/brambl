@@ -22,17 +22,15 @@ const LINE_HEIGHT_PX = 17;
 export default function PostCard({ post }: PostCardProps) {
   const { user } = useSession();
   const attachments = post.attachments || [];
-  const [postType, setPostType] = useState("NO_COVER");
-
-  const cardRef = useRef<HTMLDivElement>(null);
-  const controlsRef = useRef<HTMLDivElement>(null);
   const [maxCardHeight, setMaxCardHeight] = useState<number | undefined>(undefined);
   const [lineClamp, setLineClamp] = useState<number | undefined>(undefined);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const controlsRef = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
     if (attachments.length === 0 && cardRef.current && controlsRef.current) {
       const width = cardRef.current.offsetWidth;
-      const maxHeight = width * 16 / 9;
+      const maxHeight = (width * 16) / 9;
       const controlsHeight = controlsRef.current.offsetHeight;
       const availableTextHeight = maxHeight - controlsHeight - 52;
       setMaxCardHeight(maxHeight);
@@ -44,83 +42,105 @@ export default function PostCard({ post }: PostCardProps) {
     }
   }, [attachments.length, post.content]);
 
-  // Абсолютная ссылка только для фона, pointer-events: none
-  const PostLinkLayer = (
-    <Link
-      href={`/posts/${post.id}`}
-      className="absolute inset-0 z-20"
-      aria-label="Открыть пост"
-      tabIndex={-1}
-      style={{ pointerEvents: "none" }}
-    />
-  );
-
-  const ControlsPanel = (props: any = {}) => (
-    <div ref={controlsRef} className="flex items-center justify-between mt-1 font-extralight" style={{ pointerEvents: "auto", fontFamily: baseFont, fontSize: "13px", lineHeight: `${LINE_HEIGHT_PX}px` }}>
+  const ControlsPanel = () => (
+    <div
+      ref={controlsRef}
+      className="flex items-center justify-between mt-1 font-extralight"
+      style={{
+        pointerEvents: "auto",
+        fontFamily: baseFont,
+        fontSize: "13px",
+        lineHeight: `${LINE_HEIGHT_PX}px`,
+      }}
+    >
       <div className="flex items-center gap-4">
-        <LikeButton postId={post.id} initialState={{ likes: post._count.likes, isLikedByUser: post.likes.some((like) => like.userId === user.id) }} />
+        <LikeButton
+          postId={post.id}
+          initialState={{
+            likes: post._count.likes,
+            isLikedByUser: post.likes.some((like) => like.userId === user.id),
+          }}
+        />
         <div className="flex items-center gap-1">
           <MessageSquare className="size-5" />
           <span>{post._count.comments}</span>
         </div>
       </div>
       <div className="flex items-center gap-2">
-        <BookmarkButton postId={post.id} initialState={{ isBookmarkedByUser: post.bookmarks.some(b => b.userId === user.id) }} className="relative" />
+        <BookmarkButton
+          postId={post.id}
+          initialState={{ isBookmarkedByUser: post.bookmarks.some((b) => b.userId === user.id) }}
+          className="relative"
+        />
         {post.user.id === user.id && <PostMoreButton post={post} className="relative" />}
       </div>
     </div>
   );
 
   return (
-    <article
-      ref={cardRef}
-      className="relative overflow-hidden rounded-2xl w-full flex flex-col bg-[hsl(var(--card))] text-[hsl(var(--card-foreground))]"
-      style={{
-        fontFamily: baseFont,
-        fontSize: "13px",
-        lineHeight: `${LINE_HEIGHT_PX}px`,
-        maxHeight: attachments.length === 0 ? maxCardHeight : undefined
-      }}
+    <Link
+      href={`/posts/${post.id}`}
+      className="block relative rounded-2xl w-full flex flex-col bg-[hsl(var(--card))] text-[hsl(var(--card-foreground))] cursor-pointer"
+      aria-label="Открыть пост"
     >
-      {PostLinkLayer}
+      <article
+        ref={cardRef}
+        className="overflow-hidden"
+        style={{
+          fontFamily: baseFont,
+          fontSize: "13px",
+          lineHeight: `${LINE_HEIGHT_PX}px`,
+          maxHeight: attachments.length === 0 ? maxCardHeight : undefined,
+        }}
+      >
+        {/* Галерея поста вместо обложки */}
+        {attachments.length > 0 && <PostMediaGallery attachments={attachments} />}
 
-      {/* Галерея поста вместо обложки */}
-      {attachments.length > 0 && <PostMediaGallery attachments={attachments} />}
-
-      {/* Отображение данных поста */}
-      <div className={`flex flex-col gap-1 w-full px-3 py-1.5 ${attachments.length > 0 ? 'rounded-b-2xl' : ''} bg-[hsl(var(--card))]`}>
-        <div className="flex flex-col mb-1">
-          <span className="font-bold" style={{ fontFamily: baseFont, fontSize: "13px", lineHeight: `${LINE_HEIGHT_PX}px` }}>
-            {post.user.displayName}
-          </span>
-          <div className="flex items-center gap-2 mt-0.5">
-            <UserTooltip user={post.user}>
-              <span className="relative z-40">
-                <UserAvatar avatarUrl={post.user.avatarUrl} size={24} />
-              </span>
-            </UserTooltip>
-            <span className="relative z-40 hover:underline font-extralight" style={{ fontFamily: baseFont, fontSize: "13px", lineHeight: `${LINE_HEIGHT_PX}px` }}>
-              @{post.user.username}
-            </span>
-          </div>
-        </div>
+        {/* Отображение данных поста */}
         <div
-          className="break-words font-extralight"
-          style={{
-            fontFamily: baseFont,
-            fontSize: "13px",
-            lineHeight: `${LINE_HEIGHT_PX}px`,
-            display: "-webkit-box",
-            WebkitBoxOrient: "vertical",
-            WebkitLineClamp: lineClamp || 1,
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-          }}
+          className={`flex flex-col gap-1 w-full px-3 py-1.5 ${
+            attachments.length > 0 ? "rounded-b-2xl" : ""
+          } bg-[hsl(var(--card))]`}
         >
-          {post.content}
+          <div className="flex flex-col mb-1">
+            <span
+              className="font-bold"
+              style={{ fontFamily: baseFont, fontSize: "13px", lineHeight: `${LINE_HEIGHT_PX}px` }}
+            >
+              {post.user.displayName}
+            </span>
+            <div className="flex items-center gap-2 mt-0.5">
+              <UserTooltip user={post.user}>
+                <span className="relative z-40">
+                  <UserAvatar avatarUrl={post.user.avatarUrl} size={24} />
+                </span>
+              </UserTooltip>
+              <span
+                className="relative z-40 hover:underline font-extralight"
+                style={{ fontFamily: baseFont, fontSize: "13px", lineHeight: `${LINE_HEIGHT_PX}px` }}
+              >
+                @{post.user.username}
+              </span>
+            </div>
+          </div>
+          <div
+            className="break-words font-extralight"
+            style={{
+              fontFamily: baseFont,
+              fontSize: "13px",
+              lineHeight: `${LINE_HEIGHT_PX}px`,
+              display: "-webkit-box",
+              WebkitBoxOrient: "vertical",
+              WebkitLineClamp: lineClamp || 1,
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+            }}
+          >
+            {post.content}
+          </div>
+          {ControlsPanel()}
         </div>
-        {ControlsPanel()}
-      </div>
-    </article>
+      </article>
+    </Link>
   );
 }
