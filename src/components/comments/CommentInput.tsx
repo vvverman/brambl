@@ -37,12 +37,12 @@ export default function CommentInput({ post }: CommentInputProps) {
 
   return (
     <form className="flex w-full items-center gap-2" onSubmit={onSubmit}>
-      <UserAvatar avatarUrl={user.avatarUrl} size={30} />
+      <UserAvatar avatarUrl={user.avatarUrl} size={45} />
       <Input
         placeholder="Write a comment..."
         value={input}
         onChange={(e) => setInput(e.target.value)}
-        className="rounded-full"
+        className="rounded-full h-12" // увеличена высота поля
       />
       <Button
         type="submit"
@@ -51,9 +51,9 @@ export default function CommentInput({ post }: CommentInputProps) {
         disabled={!input.trim() || mutation.isPending}
       >
         {!mutation.isPending ? (
-          <SendHorizonal />
+          <SendHorizonal className="h-6 w-6" /> // соответствующий размер иконки
         ) : (
-          <Loader2 className="animate-spin" />
+          <Loader2 className="animate-spin h-6 w-6" />
         )}
       </Button>
     </form>
