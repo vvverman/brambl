@@ -21,7 +21,7 @@ export async function GET(
 
     const comments = await prisma.comment.findMany({
       where: { postId },
-      include: getCommentDataSelect(loggedInUser.id),
+      select: getCommentDataSelect(loggedInUser.id),
       orderBy: { createdAt: "desc" },
       take: COMMENTS_PAGE_SIZE + 1,
       ...(cursor && { skip: 1, cursor: { id: cursor } }),
@@ -42,6 +42,9 @@ export async function GET(
     return Response.json(result);
   } catch (error) {
     console.error(error);
-    return Response.json({ error: "Internal server error" }, { status: 500 });
+    return Response.json(
+      { error: "Internal server error" },
+      { status: 500 },
+    );;
   }
 }

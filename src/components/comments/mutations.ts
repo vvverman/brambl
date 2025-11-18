@@ -1,4 +1,4 @@
-import { CommentsPage } from "@/lib/types";
+import { CommentsPage, PostData } from "@/lib/types";
 import {
   InfiniteData,
   QueryKey,
@@ -8,13 +8,23 @@ import {
 import { useToast } from "../ui/use-toast";
 import { deleteComment, submitComment } from "./actions";
 
+interface SubmitCommentArgs {
+  post: PostData;
+  content: string;
+}
+
 export function useSubmitCommentMutation(postId: string) {
   const { toast } = useToast();
 
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
-    mutationFn: submitComment,
+    mutationFn: async ({ post, content }: SubmitCommentArgs) =>
+      submitComment({
+        postId: post.id,
+        postAuthorId: post.user.id,
+        content,
+      }),
     onSuccess: async (newComment) => {
       const queryKey: QueryKey = ["comments", postId];
 
@@ -24,7 +34,9 @@ export function useSubmitCommentMutation(postId: string) {
       queryClient.setQueryData<InfiniteData<CommentsPage, string | null>>(
         queryKey,
         (oldData) => {
-          const firstPage = oldData?.pages[0];
+          if (!oldData) return oldData;
+
+          const firstPage = oldData.pages[0];
 
           if (firstPage && Array.isArray(firstPage.comments)) {
             return {
@@ -32,12 +44,15 @@ export function useSubmitCommentMutation(postId: string) {
               pages: [
                 {
                   previousCursor: firstPage.previousCursor,
-                  comments: [...firstPage.comments, newComment],
+                  // новый комментарий первым, остальная страница за ним
+                  comments: [newComment, ...firstPage.comments],
                 },
                 ...oldData.pages.slice(1),
               ],
             };
           }
+
+          return oldData;
         },
       );
 
@@ -80,13 +95,13 @@ export function useDeleteCommentMutation() {
       queryClient.setQueryData<InfiniteData<CommentsPage, string | null>>(
         queryKey,
         (oldData) => {
-          if (!oldData) return;
+          if (!oldData) return oldData;
 
           return {
             pageParams: oldData.pageParams,
             pages: oldData.pages.map((page) => ({
               previousCursor: page.previousCursor,
-              comments: Array.isArray(page.comments) 
+              comments: Array.isArray(page.comments)
                 ? page.comments.filter((c) => c.id !== deletedComment.id)
                 : [],
             })),

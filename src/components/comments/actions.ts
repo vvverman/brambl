@@ -2,14 +2,16 @@
 
 import { validateRequest } from "@/auth";
 import prisma from "@/lib/prisma";
-import { getCommentDataSelect, PostData } from "@/lib/types";
+import { getCommentDataSelect } from "@/lib/types";
 import { createCommentSchema } from "@/lib/validation";
 
 export async function submitComment({
-  post,
+  postId,
+  postAuthorId,
   content,
 }: {
-  post: PostData;
+  postId: string;
+  postAuthorId: string;
   content: string;
 }) {
   try {
@@ -17,24 +19,26 @@ export async function submitComment({
 
     if (!user) throw new Error("Unauthorized");
 
-    const { content: contentValidated } = createCommentSchema.parse({ content });
+    const { content: contentValidated } = createCommentSchema.parse({
+      content,
+    });
 
     const [newComment] = await prisma.$transaction([
       prisma.comment.create({
         data: {
           content: contentValidated,
-          postId: post.id,
+          postId,
           userId: user.id,
         },
         select: getCommentDataSelect(user.id),
       }),
-      ...(post.user.id !== user.id
+      ...(postAuthorId !== user.id
         ? [
             prisma.notification.create({
               data: {
                 issuerId: user.id,
-                recipientId: post.user.id,
-                postId: post.id,
+                recipientId: postAuthorId,
+                postId,
                 type: "COMMENT",
               },
             }),
