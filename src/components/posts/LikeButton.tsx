@@ -1,14 +1,11 @@
+"use client";
+
+import { useToast } from "@/components/ui/use-toast";
 import kyInstance from "@/lib/ky";
 import { LikeInfo } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import {
-  QueryKey,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
-import Heart from "@/components/icons/lucide-animated/heart";
-import { useToast } from "../ui/use-toast";
+import { QueryKey, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { HeartIcon as Heart } from "@/components/icons/lucide-animated/heart";
 
 interface LikeButtonProps {
   postId: string;
@@ -16,60 +13,66 @@ interface LikeButtonProps {
   iconClassName?: string;
 }
 
-export default function LikeButton({ postId, initialState, iconClassName }: LikeButtonProps) {
+export default function LikeButton({
+  postId,
+  initialState,
+  iconClassName = "size-5",
+}: LikeButtonProps) {
   const { toast } = useToast();
-
   const queryClient = useQueryClient();
-
   const queryKey: QueryKey = ["like-info", postId];
 
-  const { data } = useQuery({
+  const { data } = useQuery<LikeInfo>({
     queryKey,
-    queryFn: () =>
-      kyInstance.get(`/api/posts/${postId}/likes`).json<LikeInfo>(),
+    queryFn: () => kyInstance.get(`/api/posts/${postId}/likes`).json<LikeInfo>(),
     initialData: initialState,
     staleTime: Infinity,
   });
 
-  const { mutate } = useMutation({
-    mutationFn: () =>
-      data.isLikedByUser
+  const likeInfo: LikeInfo = data ?? initialState;
+
+  const { mutate, isPending } = useMutation({
+    mutationFn: () => {
+      const current = queryClient.getQueryData<LikeInfo>(queryKey) ?? likeInfo;
+      return current.isLikedByUser
         ? kyInstance.delete(`/api/posts/${postId}/likes`)
-        : kyInstance.post(`/api/posts/${postId}/likes`),
+        : kyInstance.post(`/api/posts/${postId}/likes`);
+    },
     onMutate: async () => {
       await queryClient.cancelQueries({ queryKey });
-
-      const previousState = queryClient.getQueryData<LikeInfo>(queryKey);
-
+      const previousState = queryClient.getQueryData<LikeInfo>(queryKey) ?? likeInfo;
       queryClient.setQueryData<LikeInfo>(queryKey, () => ({
         likes:
-          (previousState?.likes || 0) + (previousState?.isLikedByUser ? -1 : 1),
-        isLikedByUser: !previousState?.isLikedByUser,
+          (previousState.likes || 0) + (previousState.isLikedByUser ? -1 : 1),
+        isLikedByUser: !previousState.isLikedByUser,
       }));
-
       return { previousState };
     },
     onError(error, variables, context) {
-      queryClient.setQueryData(queryKey, context?.previousState);
+      if (context?.previousState) {
+        queryClient.setQueryData(queryKey, context.previousState);
+      }
       console.error(error);
       toast({
         variant: "destructive",
-        description: "Something went wrong. Please try again.",
+        description: "Что-то пошло не так. Попробуйте позже.",
       });
     },
   });
 
   return (
-    <button onClick={() => mutate()} className="flex items-center gap-2">
+    <button
+      onClick={() => mutate()}
+      className="flex items-center gap-2"
+      disabled={isPending}
+    >
       <Heart
         className={cn(
-          iconClassName ?? "size-5",
-          data.isLikedByUser && "fill-red-500 text-red-500",
+          iconClassName,
+          likeInfo.isLikedByUser && "fill-red-500 text-red-500",
         )}
       />
-      <span className="text-sm font-medium tabular-nums">
-        {data.likes}
-      </span>
+      <span className="text-lg font-medium tabular-nums">{likeInfo.likes}</span>
     </button>
   );
 }

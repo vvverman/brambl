@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Dock, DockItem, DockIcon, DockLabel } from '@/components/ui/shadcn-io/dock';
 import { Home, Search, Bookmark, Users, UserCheck, User, Bell, MessageCircle, PlusCircle, Sun, Moon } from 'lucide-react';
@@ -14,6 +15,11 @@ export default function DockMenu() {
   const { user } = useSession();
   const { openDialog } = usePostCreation();
   const { theme, setTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const { data: messagesData } = useQuery({
     queryKey: ['unread-messages-count'],
@@ -138,11 +144,15 @@ export default function DockMenu() {
             type="button"
           >
             <DockIcon>
-              {theme === "dark"
-                ? <Sun className="h-6 w-6 scale-125" />
-                : <Moon className="h-6 w-6 scale-125" />}
+              {mounted && (
+                theme === "dark"
+                  ? <Sun className="h-6 w-6 scale-125" />
+                  : <Moon className="h-6 w-6 scale-125" />
+              )}
             </DockIcon>
-            <DockLabel>{theme === "dark" ? "Светлая" : "Тёмная"}</DockLabel>
+            <DockLabel>
+              {mounted ? (theme === "dark" ? "Светлая" : "Тёмная") : "Тема"}
+            </DockLabel>
           </button>
         </DockItem>
       </Dock>

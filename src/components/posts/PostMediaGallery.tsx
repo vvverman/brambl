@@ -13,11 +13,12 @@ interface PostMediaGalleryProps {
 }
 
 export default function PostMediaGallery({ attachments, className = "" }: PostMediaGalleryProps) {
+  const [maxAllowed, setMaxAllowed] = useState(680);
   if (attachments.length === 0) return null;
 
   if (attachments.length === 1) {
     return (
-      <div className={`relative w-full h-full overflow-hidden ${className}`}>
+      <div className={`relative w-full rounded-lg overflow-hidden mt-2 ${className}`}>
         <MediaPreview media={attachments[0]} isSingle />
       </div>
     );
@@ -25,30 +26,73 @@ export default function PostMediaGallery({ attachments, className = "" }: PostMe
 
   const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true });
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [imageHeights, setImageHeights] = useState<number[]>([]);
+  const [maxHeight, setMaxHeight] = useState(0);
+  const [measured, setMeasured] = useState(false);
+
+  // Responsive max allowed height
+  useEffect(() => {
+    const updateMax = () => {
+      setMaxAllowed(window.innerWidth >= 768 ? 680 : 400);
+    };
+    updateMax();
+    window.addEventListener("resize", updateMax);
+    return () => window.removeEventListener("resize", updateMax);
+  }, []);
+
+  useEffect(() => {
+    if (!emblaApi) return;
+
+    const onSelect = () => {
+      setSelectedIndex(emblaApi.selectedScrollSnap());
+    };
+
+    onSelect();
+    emblaApi.on("select", onSelect);
+
+    return () => {
+      emblaApi.off("select", onSelect);
+    };
+  }, [emblaApi]);
+
+  // Обновляем maxHeight и measured при изменении высот
+  useEffect(() => {
+    if (imageHeights.length === attachments.length && imageHeights.every(h => h > 0)) {
+      const newMax = Math.max(...imageHeights);
+      const effectiveHeight = Math.min(newMax, maxAllowed);
+      setMaxHeight(effectiveHeight);
+      setMeasured(true);
+    }
+  }, [imageHeights, attachments.length, maxAllowed]);
+
+  const handleImageLoad = useCallback((index: number, height: number) => {
+    setImageHeights(prev => {
+      const newHeights = [...prev];
+      if (!newHeights[index]) {
+        newHeights[index] = height;
+      }
+      return newHeights;
+    });
+  }, []);
 
   const scrollPrev = useCallback(() => emblaApi && emblaApi.scrollPrev(), [emblaApi]);
   const scrollNext = useCallback(() => emblaApi && emblaApi.scrollNext(), [emblaApi]);
 
-  useEffect(() => {
-    if (!emblaApi) return;
-    const onSelect = () => setSelectedIndex(emblaApi.selectedScrollSnap());
-    onSelect();
-    emblaApi.on("select", onSelect);
-    return () => emblaApi.off("select", onSelect);
-  }, [emblaApi]);
-
   return (
-    <div className={`relative w-full h-full overflow-hidden group ${className}`}>
+    <div className={`relative w-full rounded-lg overflow-hidden mt-2 group ${className}`} style={{ height: measured && maxHeight > 0 ? `${maxHeight}px` : 'auto' }}>
       <div className="h-full" ref={emblaRef}>
-        <div className="flex h-full">
+        <div className="flex" style={{ height: measured && maxHeight > 0 ? `${maxHeight}px` : 'auto' }}>
           {attachments.map((media, index) => (
             <div
               key={index}
-              className="relative min-w-0 flex-[0_0_100%] h-full"
+              className="relative min-w-0 flex-[0_0_100%]"
+              style={{ height: measured && maxHeight > 0 ? `${maxHeight}px` : 'auto' }}
             >
               <MediaPreview 
                 media={media} 
-                isSingle={false}
+                measured={measured}
+                maxHeight={maxHeight}
+                onImageLoad={(height) => handleImageLoad(index, height)}
               />
             </div>
           ))}
@@ -82,26 +126,154 @@ export default function PostMediaGallery({ attachments, className = "" }: PostMe
 interface MediaPreviewProps {
   media: Media;
   isSingle?: boolean;
+  measured?: boolean;
+  maxHeight?: number;
+  onImageLoad?: (height: number) => void;
 }
 
-function MediaPreview({ media, isSingle = false }: MediaPreviewProps) {
+function MediaPreview({ media, isSingle = false, measured = false, maxHeight = 0, onImageLoad }: MediaPreviewProps) {
+  const isMultiple = !isSingle;
+
+  const handleLoad = (e: React.SyntheticEvent<HTMLImageElement, Event>) => {
+    const img = e.currentTarget as HTMLImageElement;
+    if (onImageLoad) {
+      onImageLoad(img.clientHeight);
+    }
+  };
+
+  const showMeasured = isMultiple && measured && maxHeight > 0;
+
+  if (isSingle) {
+    return (
+      <div className="relative w-full overflow-hidden">
+        {media.type === "IMAGE" && (
+          <>
+            {/* Blurred background (fill container, visible on sides if scaled) */}
+            <Image
+              src={media.url}
+              alt=""
+              fill
+              className="absolute inset-0 object-cover z-0 scale-200 blur-3xl opacity-70"
+              sizes="100vw"
+              priority={false}
+            />
+            {/* Main image: full width, auto height, max 680px scale down */}
+            <Image
+              src={media.url}
+              alt="Attachment"
+              width={0}
+              height={0}
+              sizes="100vw"
+              className="relative z-10 w-full h-auto object-contain max-h-[400px] md:max-h-[680px]"
+              priority={true}
+            />
+          </>
+        )}
+        {media.type === "VIDEO" && (
+          <video
+            src={media.url}
+            controls
+            className="relative w-full h-auto object-contain max-h-[400px] md:max-h-[680px]"
+          />
+        )}
+        {media.type !== "IMAGE" && media.type !== "VIDEO" && (
+          <div className="w-full h-48 flex items-center justify-center bg-gray-200 text-destructive">
+            Unsupported media type
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  if (showMeasured) {
+    return (
+      <div className="relative w-full h-full overflow-hidden">
+        {media.type === "IMAGE" && (
+          <>
+            {/* Blurred scaled background Image */}
+            <Image
+              src={media.url}
+              alt=""
+              fill
+              className="absolute inset-0 object-cover z-0 scale-110 blur-2xl opacity-30"
+              sizes="(max-width: 768px) 100vw, 600px"
+              priority={false}
+            />
+            {/* Main image on top, centered vertically and horizontally, fill height */}
+            <div className="relative z-10 w-full h-full flex items-center justify-center">
+              <Image
+                src={media.url}
+                alt="Attachment"
+                width={0}
+                height={0}
+                sizes="(max-width: 768px) 100vw, 600px"
+                className="w-auto h-full max-w-full object-contain"
+                priority={true}
+              />
+            </div>
+          </>
+        )}
+        {media.type === "VIDEO" && (
+          <div className="relative w-full h-full flex items-center justify-center z-10">
+            <video
+              src={media.url}
+              controls
+              className="w-auto h-full max-w-full object-contain"
+            />
+          </div>
+        )}
+        {media.type !== "IMAGE" && media.type !== "VIDEO" && (
+          <div className="absolute inset-0 flex items-center justify-center bg-gray-200 text-destructive p-4 z-10">
+            Unsupported media type
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // Initial render for multiple: measure height
   return (
-    <div className="relative w-full h-full overflow-hidden flex items-center justify-center">
+    <div className="relative w-full overflow-hidden">
       {media.type === "IMAGE" && (
-        <Image
-          src={media.url}
-          alt="Attachment"
-          fill
-          className="object-contain w-full h-full"
-          priority={true}
-        />
+        <>
+          {/* Blurred scaled background Image for measurement */}
+          <Image
+            src={media.url}
+            alt=""
+            fill
+            className="absolute inset-0 object-cover z-0 scale-200 blur-3xl opacity-70"
+            sizes="(max-width: 768px) 100vw, 600px"
+            priority={false}
+          />
+          {/* Main image for measurement */}
+          <div className="relative z-10 w-full">
+            <Image
+              src={media.url}
+              alt="Attachment"
+              width={0}
+              height={0}
+              sizes="(max-width: 768px) 100vw, 600px"
+              className="w-full h-auto object-contain"
+              priority={true}
+              onLoad={handleLoad}
+            />
+          </div>
+        </>
       )}
       {media.type === "VIDEO" && (
-        <video
-          src={media.url}
-          controls
-          className="object-contain w-full h-full"
-        />
+        <div className="relative w-full z-10">
+          <video
+            src={media.url}
+            controls
+            className="w-full h-auto object-contain"
+            onLoadedMetadata={(e) => {
+              const video = e.currentTarget as HTMLVideoElement;
+              if (onImageLoad) {
+                onImageLoad(video.videoHeight * (video.videoWidth / video.clientWidth));
+              }
+            }}
+          />
+        </div>
       )}
       {media.type !== "IMAGE" && media.type !== "VIDEO" && (
         <div className="absolute inset-0 flex items-center justify-center bg-gray-200 text-destructive p-4 z-10">
