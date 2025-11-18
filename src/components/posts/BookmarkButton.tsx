@@ -7,7 +7,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { Bookmark } from "lucide-react";
+import Bookmark from "@/components/icons/lucide-animated/bookmark";
 import { useToast } from "../ui/use-toast";
 
 interface BookmarkButtonProps {

@@ -7,7 +7,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { Heart } from "lucide-react";
+import Heart from "@/components/icons/lucide-animated/heart";
 import { useToast } from "../ui/use-toast";
 
 interface LikeButtonProps {

@@ -2,11 +2,17 @@
 
 import LikeButton from "./LikeButton";
 import BookmarkButton from "./BookmarkButton";
-import { MessageCircle, Repeat2, Eye, Share2, Pencil, ArrowLeft, ArrowRight, X } from "lucide-react";
+import { Eye, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import Link from "next/link";
 import { useSession } from "@/app/(main)/SessionProvider";
+import ArrowLeft from "@/components/icons/lucide-animated/arrow-left";
+import ArrowRight from "@/components/icons/lucide-animated/arrow-right";
+import MessageCircle from "@/components/icons/lucide-animated/message-circle";
+import Repeat2 from "@/components/ui/repeat-2";
+import Pencil from "@/components/ui/pencil";
+import X from "@/components/icons/lucide-animated/x";
 
 const iconSize = "h-7 w-7";
 
