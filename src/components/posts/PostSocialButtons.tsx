@@ -13,17 +13,20 @@ export default function PostSocialButtons({ post }) {
 
   return (
     <div className="flex items-center h-16 px-2 bg-black text-white w-full border-b border-borderstroke">
-      <div className="flex items-center gap-3 h-full">
-        <Button variant="ghost" size="icon">
-          <ArrowLeft className="h-7 w-7" />
+      {/* Кнопки навигации: прозрачный фон, без обводки */}
+      <div className="flex items-center gap-1 h-full">
+        <Button variant="ghost" size="sm" className="flex items-center px-2 gap-2 font-normal rounded-none">
+          <ArrowLeft className="h-6 w-6" />
+          <span className="text-base">Предыдущий</span>
         </Button>
-        <span className="text-lg">Предыдущий</span>
-        <Button variant="ghost" size="icon">
-          <ArrowRight className="h-7 w-7" />
+        <Button variant="ghost" size="sm" className="flex items-center px-2 gap-2 font-normal rounded-none">
+          <span className="text-base">Следующий</span>
+          <ArrowRight className="h-6 w-6" />
         </Button>
-        <span className="text-lg">Следующий</span>
       </div>
+
       <Separator orientation="vertical" className="h-full w-px bg-gray-700 mx-4" />
+      {/* Социальные кнопки */}
       <div className="flex items-center gap-7 h-full">
         <LikeButton
           postId={post.id}
@@ -61,8 +64,11 @@ export default function PostSocialButtons({ post }) {
         </span>
       </div>
       <Separator orientation="vertical" className="h-full w-px bg-gray-700 mx-4" />
-      <Button variant="ghost" size="icon" className="w-20 h-16 flex items-center justify-center gap-2" aria-label="Edit">
+      {/* Кнопки Pencil и X справа */}
+      <Button variant="ghost" size="icon" className="flex items-center justify-center gap-2 mr-2" aria-label="Edit">
         <Pencil className="h-7 w-7" />
+      </Button>
+      <Button variant="ghost" size="icon" className="w-20 h-16 flex items-center justify-center gap-2" aria-label="Close">
         <Link href="/">
           <X className="h-8 w-8" />
         </Link>
