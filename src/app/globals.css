@@ -21,10 +21,12 @@
 
         /* вторичный фон: #FFFFFF */
         --secondary: 0 0% 100%;
-        --secondary-foreground: 221 35% 11%;
+        /* вторичный текст: #6D727D ≈ hsl(221, 7%, 46%) */
+        --secondary-foreground: 221 7% 46%;
 
         --muted: 240 4.8% 95.9%;
-        --muted-foreground: 240 3.8% 46.1%;
+        /* вторичный/мутед‑текст: #6D727D */
+        --muted-foreground: 221 7% 46%;
 
         /* акцент / ссылки: #2452C4 */
         --accent: 223 69% 45%;

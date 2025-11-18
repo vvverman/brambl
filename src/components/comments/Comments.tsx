@@ -17,9 +17,15 @@ interface CommentsProps {
   post: PostData;
   fullView?: boolean;
   showPostAsFirstItem?: boolean;
+  compact?: boolean;
 }
 
-export default function Comments({ post, fullView, showPostAsFirstItem }: CommentsProps) {
+export default function Comments({
+  post,
+  fullView,
+  showPostAsFirstItem,
+  compact,
+}: CommentsProps) {
   const { data, fetchNextPage, hasNextPage, isFetching, status } =
     useInfiniteQuery({
       queryKey: ["comments", post.id],
@@ -31,17 +37,26 @@ export default function Comments({ post, fullView, showPostAsFirstItem }: Commen
           )
           .json<CommentsPage>(),
       initialPageParam: null as string | null,
-      getNextPageParam: (firstPage) => firstPage.previousCursor,
+      getNextPageParam: (lastPage) => lastPage.previousCursor,
       select: (data) => data,
     });
 
   const comments = data?.pages.flatMap((page) => page.comments) ?? [];
-  const lastComment = comments.filter(Boolean)[comments.length - 1];
+  const lastComment = comments[0];
+
+  const displayComment =
+    compact && !lastComment && post.content
+      ? {
+          id: "post-root",
+          content: post.content,
+          createdAt: post.createdAt,
+          user: post.user,
+        }
+      : lastComment;
 
   if (fullView) {
     return (
       <div className="space-y-3">
-        {/* All comments */}
         {status === "pending" && (
           <div className="flex justify-center">
             <Loader2 className="animate-spin" />
@@ -75,15 +90,21 @@ export default function Comments({ post, fullView, showPostAsFirstItem }: Commen
                   </span>
                 </div>
                 <Linkify>
-                  <p className="mt-1 whitespace-pre-line break-words text-sm">{post.content}</p>
+                  <p className="mt-1 whitespace-pre-line break-words text-sm">
+                    {post.content}
+                  </p>
                 </Linkify>
               </div>
             </div>
           )}
           {comments.length > 0 && (
             <>
-              {[...comments].reverse().filter(Boolean).map((comment) => (
-                <Comment key={comment.id} comment={comment} fullView={fullView} />
+              {[...comments].slice().reverse().map((comment) => (
+                <Comment
+                  key={comment.id}
+                  comment={comment}
+                  fullView={fullView}
+                />
               ))}
             </>
           )}
@@ -102,14 +123,12 @@ export default function Comments({ post, fullView, showPostAsFirstItem }: Commen
             )}
           </Button>
         )}
-
       </div>
     );
   }
 
   return (
     <div className="space-y-3">
-      {/* Only last comment */}
       {status === "pending" && (
         <div className="flex justify-center">
           <Loader2 className="animate-spin" />
@@ -120,48 +139,52 @@ export default function Comments({ post, fullView, showPostAsFirstItem }: Commen
           An error occurred while loading comments.
         </p>
       )}
-      {lastComment && (
+      {displayComment && (
         <div className="flex gap-2">
-          <UserTooltip user={lastComment.user}>
-            <Link href={`/users/${lastComment.user.username}`}>
-              <UserAvatar avatarUrl={lastComment.user.avatarUrl} size={30} />
+          <UserTooltip user={displayComment.user}>
+            <Link href={`/users/${displayComment.user.username}`}>
+              <UserAvatar
+                avatarUrl={displayComment.user.avatarUrl}
+                size={30}
+              />
             </Link>
           </UserTooltip>
-          <div className="flex-1 text-xs">
+          <div className="flex-1 text-xs min-w-0">
             <div className="flex gap-1">
-              <UserTooltip user={lastComment.user}>
+              <UserTooltip user={displayComment.user}>
                 <Link
-                  href={`/users/${lastComment.user.username}`}
+                  href={`/users/${displayComment.user.username}`}
                   className="font-bold hover:underline"
                 >
-                  @{lastComment.user.username}
+                  @{displayComment.user.username}
                 </Link>
               </UserTooltip>
               <span className="text-muted-foreground">
-                {formatRelativeDate(lastComment.createdAt)}
+                {formatRelativeDate(displayComment.createdAt)}
               </span>
             </div>
-            <p className="mt-1 text-muted-foreground">
-              <Linkify>{lastComment.content}</Linkify>
+            <p className="mt-1 text-muted-foreground line-clamp-2 break-all">
+              <Linkify>{displayComment.content}</Linkify>
             </p>
           </div>
         </div>
       )}
 
-      {/* Link to all comments */}
-      {post._count.comments > 1 && (
-        <Link
-          href={`/posts/${post.id}`}
-          className="block text-sm font-medium text-blue-500 hover:underline"
-        >
-          Показать все комментарии
-        </Link>
+      {!compact && (
+        <>
+          {post._count.comments > 1 && (
+            <Link
+              href={`/posts/${post.id}`}
+              className="block text-sm font-medium text-blue-500 hover:underline"
+            >
+              Показать все комментарии
+            </Link>
+          )}
+          <div className="mt-3">
+            <CommentInput post={post} />
+          </div>
+        </>
       )}
-
-      {/* Comment input */}
-      <div className="mt-3">
-        <CommentInput post={post} />
-      </div>
     </div>
   );
 }
