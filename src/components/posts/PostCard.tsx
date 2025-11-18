@@ -10,7 +10,7 @@ import BookmarkButton from "./BookmarkButton";
 import PostMoreButton from "./PostMoreButton";
 import { useSession } from "@/app/(main)/SessionProvider";
 import { MessageSquare } from "lucide-react";
-import PostMediaGallery from "./PostMediaGallery";
+import PostMediaGalleryCard from "./PostMediaGalleryCard";
 
 interface PostCardProps {
   post: PostData;
@@ -22,7 +22,9 @@ const LINE_HEIGHT_PX = 17;
 export default function PostCard({ post }: PostCardProps) {
   const { user } = useSession();
   const attachments = post.attachments || [];
-  const [maxCardHeight, setMaxCardHeight] = useState<number | undefined>(undefined);
+  const [maxCardHeight, setMaxCardHeight] = useState<number | undefined>(
+    undefined,
+  );
   const [lineClamp, setLineClamp] = useState<number | undefined>(undefined);
   const cardRef = useRef<HTMLDivElement>(null);
   const controlsRef = useRef<HTMLDivElement>(null);
@@ -34,7 +36,10 @@ export default function PostCard({ post }: PostCardProps) {
       const controlsHeight = controlsRef.current.offsetHeight;
       const availableTextHeight = maxHeight - controlsHeight - 52;
       setMaxCardHeight(maxHeight);
-      const lines = Math.max(1, Math.floor(availableTextHeight / LINE_HEIGHT_PX));
+      const lines = Math.max(
+        1,
+        Math.floor(availableTextHeight / LINE_HEIGHT_PX),
+      );
       setLineClamp(lines);
     } else {
       setMaxCardHeight(undefined);
@@ -58,7 +63,9 @@ export default function PostCard({ post }: PostCardProps) {
           postId={post.id}
           initialState={{
             likes: post._count.likes,
-            isLikedByUser: post.likes.some((like) => like.userId === user.id),
+            isLikedByUser: post.likes.some(
+              (like) => like.userId === user.id,
+            ),
           }}
         />
         <div className="flex items-center gap-1">
@@ -69,10 +76,16 @@ export default function PostCard({ post }: PostCardProps) {
       <div className="flex items-center gap-2">
         <BookmarkButton
           postId={post.id}
-          initialState={{ isBookmarkedByUser: post.bookmarks.some((b) => b.userId === user.id) }}
+          initialState={{
+            isBookmarkedByUser: post.bookmarks.some(
+              (b) => b.userId === user.id,
+            ),
+          }}
           className="relative"
         />
-        {post.user.id === user.id && <PostMoreButton post={post} className="relative" />}
+        {post.user.id === user.id && (
+          <PostMoreButton post={post} className="relative" />
+        )}
       </div>
     </div>
   );
@@ -93,10 +106,10 @@ export default function PostCard({ post }: PostCardProps) {
           maxHeight: attachments.length === 0 ? maxCardHeight : undefined,
         }}
       >
-        {/* Галерея поста вместо обложки */}
-        {attachments.length > 0 && <PostMediaGallery attachments={attachments} />}
+        {attachments.length > 0 && (
+          <PostMediaGalleryCard attachments={attachments} />
+        )}
 
-        {/* Отображение данных поста */}
         <div
           className={`flex flex-col gap-1 w-full px-3 py-1.5 ${
             attachments.length > 0 ? "rounded-b-2xl" : ""
@@ -105,7 +118,11 @@ export default function PostCard({ post }: PostCardProps) {
           <div className="flex flex-col mb-1">
             <span
               className="font-bold"
-              style={{ fontFamily: baseFont, fontSize: "13px", lineHeight: `${LINE_HEIGHT_PX}px` }}
+              style={{
+                fontFamily: baseFont,
+                fontSize: "13px",
+                lineHeight: `${LINE_HEIGHT_PX}px`,
+              }}
             >
               {post.user.displayName}
             </span>
@@ -117,7 +134,11 @@ export default function PostCard({ post }: PostCardProps) {
               </UserTooltip>
               <span
                 className="relative z-40 hover:underline font-extralight"
-                style={{ fontFamily: baseFont, fontSize: "13px", lineHeight: `${LINE_HEIGHT_PX}px` }}
+                style={{
+                  fontFamily: baseFont,
+                  fontSize: "13px",
+                  lineHeight: `${LINE_HEIGHT_PX}px`,
+                }}
               >
                 @{post.user.username}
               </span>
