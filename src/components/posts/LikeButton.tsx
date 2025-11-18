@@ -13,9 +13,10 @@ import { useToast } from "../ui/use-toast";
 interface LikeButtonProps {
   postId: string;
   initialState: LikeInfo;
+  iconClassName?: string;
 }
 
-export default function LikeButton({ postId, initialState }: LikeButtonProps) {
+export default function LikeButton({ postId, initialState, iconClassName }: LikeButtonProps) {
   const { toast } = useToast();
 
   const queryClient = useQueryClient();
@@ -62,7 +63,7 @@ export default function LikeButton({ postId, initialState }: LikeButtonProps) {
     <button onClick={() => mutate()} className="flex items-center gap-2">
       <Heart
         className={cn(
-          "size-5",
+          iconClassName ?? "size-5",
           data.isLikedByUser && "fill-red-500 text-red-500",
         )}
       />

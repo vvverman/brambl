@@ -8,23 +8,24 @@ import { Separator } from "@/components/ui/separator";
 import Link from "next/link";
 import { useSession } from "@/app/(main)/SessionProvider";
 
+const iconSize = "h-7 w-7";
+
 export default function PostSocialButtons({ post }) {
   const { user } = useSession();
 
   return (
     <div className="flex items-center h-16 px-2 bg-black text-white w-full border-b border-borderstroke">
-      {/* Кнопки навигации: прозрачный фон, без обводки */}
+      {/* Кнопки навигации */}
       <div className="flex items-center gap-1 h-full">
         <Button variant="ghost" size="sm" className="flex items-center px-2 gap-2 font-normal rounded-none">
-          <ArrowLeft className="h-6 w-6" />
+          <ArrowLeft className={iconSize} />
           <span className="text-base">Предыдущий</span>
         </Button>
         <Button variant="ghost" size="sm" className="flex items-center px-2 gap-2 font-normal rounded-none">
           <span className="text-base">Следующий</span>
-          <ArrowRight className="h-6 w-6" />
+          <ArrowRight className={iconSize} />
         </Button>
       </div>
-
       <Separator orientation="vertical" className="h-full w-px bg-gray-700 mx-4" />
       {/* Социальные кнопки */}
       <div className="flex items-center gap-7 h-full">
@@ -34,17 +35,18 @@ export default function PostSocialButtons({ post }) {
             likes: post._count.likes,
             isLikedByUser: post.likes.some((like) => like.userId === user?.id),
           }}
+          iconClassName={iconSize}
         />
         <div className="flex items-center gap-2">
-          <MessageCircle className="h-7 w-7" />
+          <MessageCircle className={iconSize} />
           <span className="text-lg">{post._count.comments}</span>
         </div>
         <div className="flex items-center gap-2">
-          <Repeat2 className="h-7 w-7" />
+          <Repeat2 className={iconSize} />
           <span className="text-lg">{post._count.reposts ?? 0}</span>
         </div>
         <div className="flex items-center gap-2">
-          <Eye className="h-7 w-7" />
+          <Eye className={iconSize} />
           <span className="text-lg">{post._count.views ?? 0}</span>
         </div>
         <BookmarkButton
@@ -52,9 +54,10 @@ export default function PostSocialButtons({ post }) {
           initialState={{
             isBookmarkedByUser: post.bookmarks.some((bookmark) => bookmark.userId === user?.id),
           }}
+          iconClassName={iconSize}
         />
         <Button variant="ghost" size="icon" aria-label="Share">
-          <Share2 className="h-7 w-7" />
+          <Share2 className={iconSize} />
         </Button>
       </div>
       <Separator orientation="vertical" className="h-full w-px bg-gray-700 mx-4" />
@@ -64,13 +67,12 @@ export default function PostSocialButtons({ post }) {
         </span>
       </div>
       <Separator orientation="vertical" className="h-full w-px bg-gray-700 mx-4" />
-      {/* Кнопки Pencil и X справа */}
       <Button variant="ghost" size="icon" className="flex items-center justify-center gap-2 mr-2" aria-label="Edit">
-        <Pencil className="h-7 w-7" />
+        <Pencil className={iconSize} />
       </Button>
       <Button variant="ghost" size="icon" className="w-20 h-16 flex items-center justify-center gap-2" aria-label="Close">
         <Link href="/">
-          <X className="h-8 w-8" />
+          <X className={iconSize} />
         </Link>
       </Button>
     </div>

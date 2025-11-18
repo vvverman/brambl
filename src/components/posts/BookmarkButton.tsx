@@ -13,11 +13,13 @@ import { useToast } from "../ui/use-toast";
 interface BookmarkButtonProps {
   postId: string;
   initialState: BookmarkInfo;
+  iconClassName?: string;
 }
 
 export default function BookmarkButton({
   postId,
   initialState,
+  iconClassName,
 }: BookmarkButtonProps) {
   const { toast } = useToast();
 
@@ -67,7 +69,7 @@ export default function BookmarkButton({
     <button onClick={() => mutate()} className="flex items-center gap-2">
       <Bookmark
         className={cn(
-          "size-5",
+          iconClassName ?? "size-5",
           data.isBookmarkedByUser && "fill-primary text-primary",
         )}
       />
