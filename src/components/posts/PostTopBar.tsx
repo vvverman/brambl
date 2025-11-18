@@ -15,14 +15,14 @@ import {
 } from "@/components/icons/lucide-animated";
 
 const squareButton =
-  "flex h-16 w-16 flex-shrink-0 items-center justify-center px-0 py-0 active:bg-white/10 focus-visible:outline-none";
-const iconSize = "size-5 text-[hsl(var(--foreground))]"; // из переменной темы
+  "flex h-16 w-16 flex-shrink-0 items-center justify-center px-0 py-0 active:bg-[hsl(var(--foreground))]/10 focus-visible:outline-none";
+const iconSize = "size-5 text-[hsl(var(--foreground))]";
 
 export default function PostTopBar({ post }) {
   const { user } = useSession();
 
   return (
-    <div className="flex h-16 w-full items-center bg-[hsl(var(--card))] border-b border-borderstroke">
+    <div className="flex h-16 w-full items-center bg-[hsl(var(--background))] border-b border-border">
       {/* Левый блок: Предыдущий и Следующий пост */}
       <div className="flex h-full">
         <button type="button" className={squareButton}>

@@ -4,31 +4,37 @@
 
 @layer base {
     :root {
-        --background: 16 100% 96.7%;
-        --foreground: 240 10% 3.9%;
+        /* основной фон: #F8F8F9 ≈ hsl(240, 8%, 97%) */
+        --background: 240 8% 97%;
+        /* текст / иконки: #121825 ≈ hsl(221, 35%, 11%) */
+        --foreground: 221 35% 11%;
 
+        /* card / popover — белые */
         --card: 0 0% 100%;
-        --card-foreground: 240 10% 3.9%;
+        --card-foreground: 221 35% 11%;
 
         --popover: 0 0% 100%;
-        --popover-foreground: 240 10% 3.9%;
+        --popover-foreground: 221 35% 11%;
 
         --primary: 240 5.9% 10%;
         --primary-foreground: 0 0% 98%;
 
-        --secondary: 13.3 100% 96%;
-        --secondary-foreground: 240 5.9% 10%;
+        /* вторичный фон: #FFFFFF */
+        --secondary: 0 0% 100%;
+        --secondary-foreground: 221 35% 11%;
 
         --muted: 240 4.8% 95.9%;
         --muted-foreground: 240 3.8% 46.1%;
 
-        --accent: 1.4 98.9% 95.9%;
-        --accent-foreground: 240 5.9% 10%;
+        /* акцент / ссылки: #2452C4 */
+        --accent: 223 69% 45%;
+        --accent-foreground: 0 0% 100%;
 
         --destructive: 0 84.2% 60.2%;
         --destructive-foreground: 0 0% 98%;
 
-        --border: 5.6 70% 93.1%;
+        /* бордеры: #E1E1E4 */
+        --border: 240 5% 89%;
         --input: 240 5.9% 90%;
         --ring: 240 10% 3.9%;
 
@@ -41,11 +47,11 @@
         --chart-5: 27 87% 67%;
 
         --sidebar-background: 0 0% 98%;
-        --sidebar-foreground: 240 5.3% 26.1%;
-        --sidebar-primary: 240 5.9% 10%;
-        --sidebar-primary-foreground: 0 0% 98%;
+        --sidebar-foreground: 221 35% 11%;
+        --sidebar-primary: 223 69% 45%;
+        --sidebar-primary-foreground: 0 0% 100%;
         --sidebar-accent: 240 4.8% 95.9%;
-        --sidebar-accent-foreground: 240 5.9% 10%;
+        --sidebar-accent-foreground: 221 35% 11%;
         --sidebar-border: 220 13% 91%;
         --sidebar-ring: 217.2 91.2% 59.8%;
     }

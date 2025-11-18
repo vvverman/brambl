@@ -42,7 +42,7 @@ export default function CommentInput({ post }: CommentInputProps) {
         placeholder="Write a comment..."
         value={input}
         onChange={(e) => setInput(e.target.value)}
-        className="rounded-full h-12" // увеличена высота поля
+        className="rounded-full h-12 bg-[hsl(var(--card))]"
       />
       <Button
         type="submit"
@@ -51,7 +51,7 @@ export default function CommentInput({ post }: CommentInputProps) {
         disabled={!input.trim() || mutation.isPending}
       >
         {!mutation.isPending ? (
-          <SendHorizonal className="h-6 w-6" /> // соответствующий размер иконки
+          <SendHorizonal className="h-6 w-6" />
         ) : (
           <Loader2 className="animate-spin h-6 w-6" />
         )}

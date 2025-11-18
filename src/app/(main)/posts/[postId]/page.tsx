@@ -65,7 +65,7 @@ export default async function Page({ params }: PageProps) {
         {/* Слева: галерея + блок автора + masonry */}
         <div className="flex flex-col w-[70%] h-full min-w-0">
           <div
-            className="flex-shrink-0 bg-black overflow-hidden"
+            className="flex-shrink-0 bg-[hsl(var(--background))] overflow-hidden"
             style={{ height: "70%", margin: 0, padding: 0 }}
           >
             {!!post.attachments.length ? (
@@ -98,7 +98,7 @@ export default async function Page({ params }: PageProps) {
                 similarPosts.map((p: any) => (
                   <div
                     key={p.id}
-                    className="rounded overflow-hidden border border-borderstroke"
+                    className="rounded overflow-hidden border border-border"
                   >
                     {/* Здесь ваш рендеринг внутри masonry */}
                     <p>{p.title}</p>
@@ -109,7 +109,7 @@ export default async function Page({ params }: PageProps) {
           </div>
         </div>
         {/* Справа: комментарии */}
-        <div className="flex flex-col w-[30%] h-full min-h-0 bg-[hsl(var(--card))] border-l border-borderstroke">
+        <div className="flex flex-col w-[30%] h-full min-h-0 bg-[hsl(var(--background))] border-l border-border">
           <div className="overflow-y-auto flex-1 min-h-0 px-4 pt-4 pb-2">
             <div className="space-y-3">
               {post.content && (
@@ -150,7 +150,7 @@ export default async function Page({ params }: PageProps) {
               </Suspense>
             </div>
           </div>
-          <div className="border-t border-borderstroke px-4 py-2">
+          <div className="border-t border-border px-4 py-2">
             <Suspense fallback={<Loader2 className="animate-spin" />}>
               <CommentInput post={post} />
             </Suspense>

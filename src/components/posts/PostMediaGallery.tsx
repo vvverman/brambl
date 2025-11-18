@@ -13,7 +13,7 @@ interface PostMediaGalleryProps {
 
 /**
  * Галерея:
- * - фон из переменной темы (card), без скруглений и внешних отступов;
+ * - фон из переменной темы (background), без скруглений и внешних отступов;
  * - изображение/видео занимает максимум доступного места по высоте (h-full) и ширине (w-full) контейнера;
  * - карусель для нескольких вложений без сложных измерений высоты.
  */
@@ -27,7 +27,7 @@ export default function PostMediaGallery({
   if (attachments.length === 1) {
     return (
       <div
-        className={`relative w-full h-full bg-[hsl(var(--card))] ${className}`}
+        className={`relative w-full h-full bg-[hsl(var(--background))] ${className}`}
       >
         <MediaPreview media={attachments[0]} />
       </div>
@@ -47,7 +47,7 @@ export default function PostMediaGallery({
 
   return (
     <div
-      className={`relative w-full h-full bg-[hsl(var(--card))] group ${className}`}
+      className={`relative w-full h-full bg-[hsl(var(--background))] group ${className}`}
     >
       <div className="h-full w-full overflow-hidden" ref={emblaRef}>
         <div className="flex h-full w-full">
