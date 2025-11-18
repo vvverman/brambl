@@ -1,285 +1,129 @@
 "use client";
 
-import { cn } from "@/lib/utils";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import Image from "next/image";
-import { useCallback, useEffect, useState } from "react";
-import useEmblaCarousel from "embla-carousel-react";
 import { Media } from "@prisma/client";
+import Image from "next/image";
+import { useCallback } from "react";
+import useEmblaCarousel from "embla-carousel-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 interface PostMediaGalleryProps {
   attachments: Media[];
   className?: string;
 }
 
-export default function PostMediaGallery({ attachments, className = "" }: PostMediaGalleryProps) {
-  const [maxAllowed, setMaxAllowed] = useState(680);
-  if (attachments.length === 0) return null;
+/**
+ * Галерея:
+ * - фон из переменной темы (card), без скруглений и внешних отступов;
+ * - изображение/видео занимает максимум доступного места по высоте (h-full) и ширине (w-full) контейнера;
+ * - карусель для нескольких вложений без сложных измерений высоты.
+ */
+export default function PostMediaGallery({
+  attachments,
+  className = "",
+}: PostMediaGalleryProps) {
+  if (!attachments.length) return null;
 
+  // Один медиа‑элемент — без Embla
   if (attachments.length === 1) {
     return (
-      <div className={`relative w-full rounded-lg overflow-hidden mt-2 ${className}`}>
-        <MediaPreview media={attachments[0]} isSingle />
+      <div
+        className={`relative w-full h-full bg-[hsl(var(--card))] ${className}`}
+      >
+        <MediaPreview media={attachments[0]} />
       </div>
     );
   }
 
   const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true });
-  const [selectedIndex, setSelectedIndex] = useState(0);
-  const [imageHeights, setImageHeights] = useState<number[]>([]);
-  const [maxHeight, setMaxHeight] = useState(0);
-  const [measured, setMeasured] = useState(false);
 
-  // Responsive max allowed height
-  useEffect(() => {
-    const updateMax = () => {
-      setMaxAllowed(window.innerWidth >= 768 ? 680 : 400);
-    };
-    updateMax();
-    window.addEventListener("resize", updateMax);
-    return () => window.removeEventListener("resize", updateMax);
-  }, []);
-
-  useEffect(() => {
-    if (!emblaApi) return;
-
-    const onSelect = () => {
-      setSelectedIndex(emblaApi.selectedScrollSnap());
-    };
-
-    onSelect();
-    emblaApi.on("select", onSelect);
-
-    return () => {
-      emblaApi.off("select", onSelect);
-    };
-  }, [emblaApi]);
-
-  // Обновляем maxHeight и measured при изменении высот
-  useEffect(() => {
-    if (imageHeights.length === attachments.length && imageHeights.every(h => h > 0)) {
-      const newMax = Math.max(...imageHeights);
-      const effectiveHeight = Math.min(newMax, maxAllowed);
-      setMaxHeight(effectiveHeight);
-      setMeasured(true);
-    }
-  }, [imageHeights, attachments.length, maxAllowed]);
-
-  const handleImageLoad = useCallback((index: number, height: number) => {
-    setImageHeights(prev => {
-      const newHeights = [...prev];
-      if (!newHeights[index]) {
-        newHeights[index] = height;
-      }
-      return newHeights;
-    });
-  }, []);
-
-  const scrollPrev = useCallback(() => emblaApi && emblaApi.scrollPrev(), [emblaApi]);
-  const scrollNext = useCallback(() => emblaApi && emblaApi.scrollNext(), [emblaApi]);
+  const scrollPrev = useCallback(
+    () => emblaApi && emblaApi.scrollPrev(),
+    [emblaApi],
+  );
+  const scrollNext = useCallback(
+    () => emblaApi && emblaApi.scrollNext(),
+    [emblaApi],
+  );
 
   return (
-    <div className={`relative w-full rounded-lg overflow-hidden mt-2 group ${className}`} style={{ height: measured && maxHeight > 0 ? `${maxHeight}px` : 'auto' }}>
-      <div className="h-full" ref={emblaRef}>
-        <div className="flex" style={{ height: measured && maxHeight > 0 ? `${maxHeight}px` : 'auto' }}>
+    <div
+      className={`relative w-full h-full bg-[hsl(var(--card))] group ${className}`}
+    >
+      <div className="h-full w-full overflow-hidden" ref={emblaRef}>
+        <div className="flex h-full w-full">
           {attachments.map((media, index) => (
             <div
               key={index}
-              className="relative min-w-0 flex-[0_0_100%]"
-              style={{ height: measured && maxHeight > 0 ? `${maxHeight}px` : 'auto' }}
+              className="relative h-full w-full flex-[0_0_100%]"
             >
-              <MediaPreview 
-                media={media} 
-                measured={measured}
-                maxHeight={maxHeight}
-                onImageLoad={(height) => handleImageLoad(index, height)}
-              />
+              <MediaPreview media={media} />
             </div>
           ))}
         </div>
       </div>
 
-      {/* Navigation Arrows */}
+      {/* Стрелки навигации */}
       <button
+        type="button"
         onClick={scrollPrev}
-        className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/70 hover:bg-black rounded-full p-2 text-white z-10 transition-all opacity-50 group-hover:opacity-100"
+        className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/70 hover:bg-black text-[hsl(var(--card-foreground))] rounded-full p-2 z-10 transition-all opacity-0 group-hover:opacity-100"
         disabled={!emblaApi}
       >
         <ChevronLeft className="size-6" />
       </button>
       <button
+        type="button"
         onClick={scrollNext}
-        className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/70 hover:bg-black rounded-full p-2 text-white z-10 transition-all opacity-50 group-hover:opacity-100"
+        className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/70 hover:bg-black text-[hsl(var(--card-foreground))] rounded-full p-2 z-10 transition-all opacity-0 group-hover:opacity-100"
         disabled={!emblaApi}
       >
         <ChevronRight className="size-6" />
       </button>
-
-      {/* Counter */}
-      <div className="absolute top-4 right-4 bg-black/70 text-white px-2 py-1 rounded text-sm z-10 transition-all opacity-50 group-hover:opacity-100">
-        {selectedIndex + 1} / {attachments.length}
-      </div>
     </div>
   );
 }
 
 interface MediaPreviewProps {
   media: Media;
-  isSingle?: boolean;
-  measured?: boolean;
-  maxHeight?: number;
-  onImageLoad?: (height: number) => void;
 }
 
-function MediaPreview({ media, isSingle = false, measured = false, maxHeight = 0, onImageLoad }: MediaPreviewProps) {
-  const isMultiple = !isSingle;
-
-  const handleLoad = (e: React.SyntheticEvent<HTMLImageElement, Event>) => {
-    const img = e.currentTarget as HTMLImageElement;
-    if (onImageLoad) {
-      onImageLoad(img.clientHeight);
-    }
-  };
-
-  const showMeasured = isMultiple && measured && maxHeight > 0;
-
-  if (isSingle) {
+/**
+ * Один медиа‑элемент внутри слайда:
+ * - без размытого фона,
+ * - без скруглений,
+ * - картинка/видео по центру, максимально большое, но с сохранением пропорций.
+ */
+function MediaPreview({ media }: MediaPreviewProps) {
+  if (media.type === "IMAGE") {
     return (
-      <div className="relative w-full overflow-hidden">
-        {media.type === "IMAGE" && (
-          <>
-            {/* Blurred background (fill container, visible on sides if scaled) */}
-            <Image
-              src={media.url}
-              alt=""
-              fill
-              className="absolute inset-0 object-cover z-0 scale-200 blur-3xl opacity-70"
-              sizes="100vw"
-              priority={false}
-            />
-            {/* Main image: full width, auto height, max 680px scale down */}
-            <Image
-              src={media.url}
-              alt="Attachment"
-              width={0}
-              height={0}
-              sizes="100vw"
-              className="relative z-10 w-full h-auto object-contain max-h-[400px] md:max-h-[680px]"
-              priority={true}
-            />
-          </>
-        )}
-        {media.type === "VIDEO" && (
-          <video
-            src={media.url}
-            controls
-            className="relative w-full h-auto object-contain max-h-[400px] md:max-h-[680px]"
-          />
-        )}
-        {media.type !== "IMAGE" && media.type !== "VIDEO" && (
-          <div className="w-full h-48 flex items-center justify-center bg-gray-200 text-destructive">
-            Unsupported media type
-          </div>
-        )}
+      <div className="relative h-full w-full flex items-center justify-center overflow-hidden">
+        <Image
+          src={media.url}
+          alt="Attachment"
+          fill
+          sizes="100vw"
+          className="object-contain"
+          priority
+        />
       </div>
     );
   }
 
-  if (showMeasured) {
+  if (media.type === "VIDEO") {
     return (
-      <div className="relative w-full h-full overflow-hidden">
-        {media.type === "IMAGE" && (
-          <>
-            {/* Blurred scaled background Image */}
-            <Image
-              src={media.url}
-              alt=""
-              fill
-              className="absolute inset-0 object-cover z-0 scale-110 blur-2xl opacity-30"
-              sizes="(max-width: 768px) 100vw, 600px"
-              priority={false}
-            />
-            {/* Main image on top, centered vertically and horizontally, fill height */}
-            <div className="relative z-10 w-full h-full flex items-center justify-center">
-              <Image
-                src={media.url}
-                alt="Attachment"
-                width={0}
-                height={0}
-                sizes="(max-width: 768px) 100vw, 600px"
-                className="w-auto h-full max-w-full object-contain"
-                priority={true}
-              />
-            </div>
-          </>
-        )}
-        {media.type === "VIDEO" && (
-          <div className="relative w-full h-full flex items-center justify-center z-10">
-            <video
-              src={media.url}
-              controls
-              className="w-auto h-full max-w-full object-contain"
-            />
-          </div>
-        )}
-        {media.type !== "IMAGE" && media.type !== "VIDEO" && (
-          <div className="absolute inset-0 flex items-center justify-center bg-gray-200 text-destructive p-4 z-10">
-            Unsupported media type
-          </div>
-        )}
+      <div className="relative h-full w-full flex items-center justify-center overflow-hidden">
+        <video
+          src={media.url}
+          controls
+          className="h-full w-full object-contain"
+        />
       </div>
     );
   }
 
-  // Initial render for multiple: measure height
   return (
-    <div className="relative w-full overflow-hidden">
-      {media.type === "IMAGE" && (
-        <>
-          {/* Blurred scaled background Image for measurement */}
-          <Image
-            src={media.url}
-            alt=""
-            fill
-            className="absolute inset-0 object-cover z-0 scale-200 blur-3xl opacity-70"
-            sizes="(max-width: 768px) 100vw, 600px"
-            priority={false}
-          />
-          {/* Main image for measurement */}
-          <div className="relative z-10 w-full">
-            <Image
-              src={media.url}
-              alt="Attachment"
-              width={0}
-              height={0}
-              sizes="(max-width: 768px) 100vw, 600px"
-              className="w-full h-auto object-contain"
-              priority={true}
-              onLoad={handleLoad}
-            />
-          </div>
-        </>
-      )}
-      {media.type === "VIDEO" && (
-        <div className="relative w-full z-10">
-          <video
-            src={media.url}
-            controls
-            className="w-full h-auto object-contain"
-            onLoadedMetadata={(e) => {
-              const video = e.currentTarget as HTMLVideoElement;
-              if (onImageLoad) {
-                onImageLoad(video.videoHeight * (video.videoWidth / video.clientWidth));
-              }
-            }}
-          />
-        </div>
-      )}
-      {media.type !== "IMAGE" && media.type !== "VIDEO" && (
-        <div className="absolute inset-0 flex items-center justify-center bg-gray-200 text-destructive p-4 z-10">
-          Unsupported media type
-        </div>
-      )}
+    <div className="flex h-full w-full items-center justify-center bg-[hsl(var(--muted))] text-destructive p-4">
+      Unsupported media type
     </div>
   );
 }

@@ -1,5 +1,4 @@
 import { validateRequest } from "@/auth";
-import PostActions from "@/components/posts/PostActions";
 import PostMediaGallery from "@/components/posts/PostMediaGallery";
 import Comments from "@/components/comments/Comments";
 import CommentInput from "@/components/comments/CommentInput";
@@ -57,7 +56,7 @@ export default async function Page({ params }: PageProps) {
   const similarPosts: any[] = [];
 
   return (
-    <div className="fixed inset-0 w-full h-full bg-[#111] flex flex-col">
+    <div className="fixed inset-0 w-full h-full bg-[hsl(var(--background))] flex flex-col">
       {/* Верхнее меню с интерактивными кнопками на lucide-animated + shadcn */}
       <PostTopBar post={post} />
 
@@ -92,7 +91,9 @@ export default async function Page({ params }: PageProps) {
             {/* MasonryGrid */}
             <MasonryGrid>
               {similarPosts.length === 0 ? (
-                <p className="text-muted-foreground">Похожие посты отсутствуют</p>
+                <p className="text-muted-foreground">
+                  Похожие посты отсутствуют
+                </p>
               ) : (
                 similarPosts.map((p: any) => (
                   <div
@@ -150,7 +151,6 @@ export default async function Page({ params }: PageProps) {
             </div>
           </div>
           <div className="border-t border-borderstroke px-4 py-2">
-            <PostActions post={post} />
             <Suspense fallback={<Loader2 className="animate-spin" />}>
               <CommentInput post={post} />
             </Suspense>
