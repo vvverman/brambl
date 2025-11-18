@@ -13,11 +13,14 @@ import Comment from "./Comment";
 import CommentInput from "./CommentInput";
 import Linkify from "../Linkify";
 
+type CompactVariant = "default" | "text-body" | "text-last";
+
 interface CommentsProps {
   post: PostData;
   fullView?: boolean;
   showPostAsFirstItem?: boolean;
   compact?: boolean;
+  compactVariant?: CompactVariant;
 }
 
 export default function Comments({
@@ -25,6 +28,7 @@ export default function Comments({
   fullView,
   showPostAsFirstItem,
   compact,
+  compactVariant = "default",
 }: CommentsProps) {
   const { data, fetchNextPage, hasNextPage, isFetching, status } =
     useInfiniteQuery({
@@ -43,30 +47,88 @@ export default function Comments({
 
   const comments = data?.pages.flatMap((page) => page.comments) ?? [];
   const lastComment = comments[0];
+  const hasComments = comments.length > 0;
+  const attachments = post.attachments ?? [];
+  const hasMedia = attachments.length > 0;
 
-  const displayComment =
-    compact && !lastComment && post.content
-      ? {
-          id: "post-root",
-          content: post.content,
-          createdAt: post.createdAt,
-          user: post.user,
-        }
-      : lastComment;
+  const loadingBlock =
+    status === "pending" ? (
+      <div className="flex justify-center">
+        <Loader2 className="animate-spin" />
+      </div>
+    ) : null;
+
+  const errorBlock =
+    status === "error" ? (
+      <p className="text-center text-destructive">
+        An error occurred while loading comments.
+      </p>
+    ) : null;
+
+  const renderPostBodyCompact = () => {
+    if (!post.content) return null;
+
+    return (
+      <div className="flex gap-2">
+        <UserTooltip user={post.user}>
+          <Link href={`/users/${post.user.username}`}>
+            <UserAvatar avatarUrl={post.user.avatarUrl} size={30} />
+          </Link>
+        </UserTooltip>
+        <div className="flex-1 text-xs min-w-0">
+          <div className="flex gap-1">
+            <UserTooltip user={post.user}>
+              <Link
+                href={`/users/${post.user.username}`}
+                className="font-bold hover:underline"
+              >
+                @{post.user.username}
+              </Link>
+            </UserTooltip>
+            <span className="text-muted-foreground">
+              {formatRelativeDate(post.createdAt)}
+            </span>
+          </div>
+          <p className="mt-1 text-muted-foreground break-words break-all">
+            <Linkify>{post.content}</Linkify>
+          </p>
+        </div>
+      </div>
+    );
+  };
+
+  // компактный рендер одного комментария (последнего) — меньший шрифт, без времени,
+  // текст сразу после юзернейма в одной строке
+  const renderCompactComment = (comment: (typeof comments)[number]) => {
+    return (
+      <div className="flex gap-2">
+        <UserTooltip user={comment.user}>
+          <Link href={`/users/${comment.user.username}`}>
+            <UserAvatar avatarUrl={comment.user.avatarUrl} size={30} />
+          </Link>
+        </UserTooltip>
+        <div className="flex-1 min-w-0 text-[11px] leading-[15px]">
+          <p className="text-muted-foreground line-clamp-2 break-all">
+            <UserTooltip user={comment.user}>
+              <Link
+                href={`/users/${comment.user.username}`}
+                className="font-bold hover:underline"
+              >
+                @{comment.user.username}
+              </Link>
+            </UserTooltip>{" "}
+            <Linkify>{comment.content}</Linkify>
+          </p>
+        </div>
+      </div>
+    );
+  };
 
   if (fullView) {
     return (
       <div className="space-y-3">
-        {status === "pending" && (
-          <div className="flex justify-center">
-            <Loader2 className="animate-spin" />
-          </div>
-        )}
-        {status === "error" && (
-          <p className="text-center text-destructive">
-            An error occurred while loading comments.
-          </p>
-        )}
+        {loadingBlock}
+        {errorBlock}
         <div className="divide-y">
           {showPostAsFirstItem && (
             <div className="flex gap-2 py-3">
@@ -127,49 +189,67 @@ export default function Comments({
     );
   }
 
+  // КОМПАКТНЫЙ РЕЖИМ
+  if (compact) {
+    // 1) Только тело поста (верхняя "серая" карточка для текстовых постов)
+    if (compactVariant === "text-body") {
+      return (
+        <div className="space-y-3">
+          {loadingBlock}
+          {errorBlock}
+          {renderPostBodyCompact()}
+        </div>
+      );
+    }
+
+    // 2) Только последний комментарий (нижний блок для текстовых постов)
+    if (compactVariant === "text-last") {
+      return (
+        <div className="space-y-3">
+          {loadingBlock}
+          {errorBlock}
+          {hasComments && lastComment && renderCompactComment(lastComment)}
+        </div>
+      );
+    }
+
+    // 3) Вариант по умолчанию (карточки с медиа)
+    const displayComment =
+      lastComment ||
+      (!hasMedia && post.content
+        ? {
+            id: "post-root",
+            content: post.content,
+            createdAt: post.createdAt,
+            user: post.user,
+          }
+        : null);
+
+    return (
+      <div className="space-y-3">
+        {loadingBlock}
+        {errorBlock}
+        {displayComment && renderCompactComment(displayComment)}
+      </div>
+    );
+  }
+
+  // Обычный неполный режим (если где-то используется без compact/fullView)
+  const displayComment =
+    !lastComment && post.content
+      ? {
+          id: "post-root",
+          content: post.content,
+          createdAt: post.createdAt,
+          user: post.user,
+        }
+      : lastComment;
+
   return (
     <div className="space-y-3">
-      {status === "pending" && (
-        <div className="flex justify-center">
-          <Loader2 className="animate-spin" />
-        </div>
-      )}
-      {status === "error" && (
-        <p className="text-center text-destructive">
-          An error occurred while loading comments.
-        </p>
-      )}
-      {displayComment && (
-        <div className="flex gap-2">
-          <UserTooltip user={displayComment.user}>
-            <Link href={`/users/${displayComment.user.username}`}>
-              <UserAvatar
-                avatarUrl={displayComment.user.avatarUrl}
-                size={30}
-              />
-            </Link>
-          </UserTooltip>
-          <div className="flex-1 text-xs min-w-0">
-            <div className="flex gap-1">
-              <UserTooltip user={displayComment.user}>
-                <Link
-                  href={`/users/${displayComment.user.username}`}
-                  className="font-bold hover:underline"
-                >
-                  @{displayComment.user.username}
-                </Link>
-              </UserTooltip>
-              <span className="text-muted-foreground">
-                {formatRelativeDate(displayComment.createdAt)}
-              </span>
-            </div>
-            <p className="mt-1 text-muted-foreground line-clamp-2 break-all">
-              <Linkify>{displayComment.content}</Linkify>
-            </p>
-          </div>
-        </div>
-      )}
-
+      {loadingBlock}
+      {errorBlock}
+      {displayComment && renderCompactComment(displayComment)}
       {!compact && (
         <>
           {post._count.comments > 1 && (

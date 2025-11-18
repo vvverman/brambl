@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
 import useEmblaCarousel from "embla-carousel-react";
+import type React from "react";
 import { Media } from "@prisma/client";
 
 interface PostMediaGalleryProps {
@@ -23,11 +24,11 @@ export default function PostMediaGalleryCard({
     return (
       <div
         className={cn(
-          "relative w-full rounded-lg overflow-hidden mt-2 group/card",
+          "relative w-full rounded-2xl overflow-hidden border border-border group/card",
           className,
         )}
       >
-        <MediaPreview media={attachments[0]} isSingle />
+        <PostCardMediaPreview media={attachments[0]} isSingle />
       </div>
     );
   }
@@ -105,7 +106,7 @@ export default function PostMediaGalleryCard({
   return (
     <div
       className={cn(
-        "relative w-full rounded-lg overflow-hidden mt-2 group/card",
+        "relative w-full rounded-2xl overflow-hidden border border-border group/card",
         className,
       )}
       style={{ height: measured && maxHeight > 0 ? `${maxHeight}px` : "auto" }}
@@ -125,7 +126,7 @@ export default function PostMediaGalleryCard({
                 height: measured && maxHeight > 0 ? `${maxHeight}px` : "auto",
               }}
             >
-              <MediaPreview
+              <PostCardMediaPreview
                 media={media}
                 measured={measured}
                 maxHeight={maxHeight}
@@ -160,7 +161,7 @@ export default function PostMediaGalleryCard({
   );
 }
 
-interface MediaPreviewProps {
+interface PostCardMediaPreviewProps {
   media: Media;
   isSingle?: boolean;
   measured?: boolean;
@@ -168,13 +169,13 @@ interface MediaPreviewProps {
   onImageLoad?: (height: number) => void;
 }
 
-function MediaPreview({
+function PostCardMediaPreview({
   media,
   isSingle = false,
   measured = false,
   maxHeight = 0,
   onImageLoad,
-}: MediaPreviewProps) {
+}: PostCardMediaPreviewProps) {
   const isMultiple = !isSingle;
 
   const handleLoad = (e: React.SyntheticEvent<HTMLImageElement, Event>) => {
