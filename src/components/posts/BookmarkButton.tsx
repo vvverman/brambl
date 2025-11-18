@@ -4,19 +4,26 @@ import { useToast } from "@/components/ui/use-toast";
 import kyInstance from "@/lib/ky";
 import { BookmarkInfo } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { QueryKey, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  QueryKey,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { BookmarkIcon as Bookmark } from "@/components/icons/lucide-animated/bookmark";
 
 interface BookmarkButtonProps {
   postId: string;
   initialState: BookmarkInfo;
   iconClassName?: string;
+  className?: string;
 }
 
 export default function BookmarkButton({
   postId,
   initialState,
   iconClassName = "size-5",
+  className,
 }: BookmarkButtonProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -24,34 +31,39 @@ export default function BookmarkButton({
 
   const { data } = useQuery<BookmarkInfo>({
     queryKey,
-    queryFn: () => kyInstance.get(`/api/posts/${postId}/bookmarks`).json<BookmarkInfo>(),
+    queryFn: () =>
+      kyInstance
+        .get(`/api/posts/${postId}/bookmarks`)
+        .json<BookmarkInfo>(),
     initialData: initialState,
     staleTime: Infinity,
   });
 
-  // Защита от undefined - если данных нет, возвращаем пустую кнопку
-  if (!data) {
-    return <button className="flex items-center gap-2"><Bookmark className={iconClassName} /></button>;
-  }
+  const info = data ?? initialState;
 
   const { mutate } = useMutation({
     mutationFn: () =>
-      data.isBookmarkedByUser
+      info.isBookmarkedByUser
         ? kyInstance.delete(`/api/posts/${postId}/bookmarks`)
         : kyInstance.post(`/api/posts/${postId}/bookmarks`),
     onMutate: async () => {
       toast({
-        description: `Пост ${data.isBookmarkedByUser ? "удален из" : "добавлен в"} закладки`,
+        description: `Пост ${
+          info.isBookmarkedByUser ? "удален из" : "добавлен в"
+        } закладки`,
       });
       await queryClient.cancelQueries({ queryKey });
-      const previousState = queryClient.getQueryData<BookmarkInfo>(queryKey);
+      const previousState =
+        queryClient.getQueryData<BookmarkInfo>(queryKey) ?? info;
       queryClient.setQueryData<BookmarkInfo>(queryKey, () => ({
-        isBookmarkedByUser: !previousState?.isBookmarkedByUser,
+        isBookmarkedByUser: !previousState.isBookmarkedByUser,
       }));
       return { previousState };
     },
     onError(error, variables, context) {
-      queryClient.setQueryData(queryKey, context?.previousState);
+      if (context?.previousState) {
+        queryClient.setQueryData(queryKey, context.previousState);
+      }
       toast({
         variant: "destructive",
         description: "Что-то пошло не так. Попробуйте позже.",
@@ -60,9 +72,18 @@ export default function BookmarkButton({
   });
 
   return (
-    <button onClick={() => mutate()} className="flex items-center gap-2">
+    <button
+      onClick={() => mutate()}
+      className={cn(
+        "flex items-center justify-center",
+        className,
+      )}
+    >
       <Bookmark
-        className={cn(iconClassName, data.isBookmarkedByUser && "fill-primary")}
+        className={cn(
+          iconClassName,
+          info.isBookmarkedByUser && "fill-primary",
+        )}
       />
     </button>
   );

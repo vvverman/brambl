@@ -11,12 +11,14 @@ interface LikeButtonProps {
   postId: string;
   initialState: LikeInfo;
   iconClassName?: string;
+  className?: string;
 }
 
 export default function LikeButton({
   postId,
   initialState,
   iconClassName = "size-5",
+  className,
 }: LikeButtonProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -40,7 +42,8 @@ export default function LikeButton({
     },
     onMutate: async () => {
       await queryClient.cancelQueries({ queryKey });
-      const previousState = queryClient.getQueryData<LikeInfo>(queryKey) ?? likeInfo;
+      const previousState =
+        queryClient.getQueryData<LikeInfo>(queryKey) ?? likeInfo;
       queryClient.setQueryData<LikeInfo>(queryKey, () => ({
         likes:
           (previousState.likes || 0) + (previousState.isLikedByUser ? -1 : 1),
@@ -63,7 +66,10 @@ export default function LikeButton({
   return (
     <button
       onClick={() => mutate()}
-      className="flex items-center gap-2"
+      className={cn(
+        "flex items-center justify-center gap-1",
+        className,
+      )}
       disabled={isPending}
     >
       <Heart
@@ -72,7 +78,9 @@ export default function LikeButton({
           likeInfo.isLikedByUser && "fill-red-500 text-red-500",
         )}
       />
-      <span className="text-lg font-medium tabular-nums">{likeInfo.likes}</span>
+      <span className="text-sm font-medium tabular-nums">
+        {likeInfo.likes}
+      </span>
     </button>
   );
 }

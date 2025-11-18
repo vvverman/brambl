@@ -8,16 +8,14 @@ import UserAvatar from "@/components/UserAvatar";
 import UserTooltip from "@/components/UserTooltip";
 import prisma from "@/lib/prisma";
 import { getPostDataSelect } from "@/lib/types";
-import { Loader2, X, ArrowLeft, ArrowRight, MessageCircle, Eye, Repeat2, Share2, Pencil } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { formatRelativeDate } from "@/lib/utils";
 import { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
-import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
 import MasonryGrid from "@/components/MasonryGrid";
-import PostSocialButtons from "@/components/posts/PostSocialButtons";
+import PostTopBar from "@/components/posts/PostTopBar";
 
 interface PageProps {
   params: Promise<{ postId: string }>;
@@ -56,21 +54,26 @@ export default async function Page({ params }: PageProps) {
   }
   const post = await getPost(postId, loggedInUser.id);
 
-  // Пока пустой массив - нужно будет наполнить реальными похожими постами
-  const similarPosts = [];
+  const similarPosts: any[] = [];
 
   return (
     <div className="fixed inset-0 w-full h-full bg-[#111] flex flex-col">
-      {/* Верхнее меню с интерактивными кнопками */}
-      <PostSocialButtons post={post} />
+      {/* Верхнее меню с интерактивными кнопками на lucide-animated + shadcn */}
+      <PostTopBar post={post} />
 
       {/* Контент под меню */}
       <div className="flex flex-1 w-full h-full">
         {/* Слева: галерея + блок автора + masonry */}
         <div className="flex flex-col w-[70%] h-full min-w-0">
-          <div className="flex-shrink-0 bg-black overflow-hidden" style={{ height: "70%", margin: 0, padding: 0 }}>
+          <div
+            className="flex-shrink-0 bg-black overflow-hidden"
+            style={{ height: "70%", margin: 0, padding: 0 }}
+          >
             {!!post.attachments.length ? (
-              <PostMediaGallery attachments={post.attachments} className="h-full w-full" />
+              <PostMediaGallery
+                attachments={post.attachments}
+                className="h-full w-full"
+              />
             ) : (
               <div className="flex items-center justify-center h-full text-muted-foreground">
                 No media
@@ -92,7 +95,10 @@ export default async function Page({ params }: PageProps) {
                 <p className="text-muted-foreground">Похожие посты отсутствуют</p>
               ) : (
                 similarPosts.map((p: any) => (
-                  <div key={p.id} className="rounded overflow-hidden border border-borderstroke">
+                  <div
+                    key={p.id}
+                    className="rounded overflow-hidden border border-borderstroke"
+                  >
                     {/* Здесь ваш рендеринг внутри masonry */}
                     <p>{p.title}</p>
                   </div>
@@ -110,12 +116,17 @@ export default async function Page({ params }: PageProps) {
                   <div className="flex items-start gap-3">
                     <UserTooltip user={post.user}>
                       <Link href={`/users/${post.user.username}`}>
-                        <UserAvatar avatarUrl={post.user.avatarUrl} size={32} />
+                        <UserAvatar
+                          avatarUrl={post.user.avatarUrl}
+                          size={32}
+                        />
                       </Link>
                     </UserTooltip>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-2">
-                        <span className="font-bold">@{post.user.username}</span>
+                        <span className="font-bold">
+                          @{post.user.username}
+                        </span>
                         <span className="text-xs text-muted-foreground">
                           {formatRelativeDate(post.createdAt)}
                         </span>
@@ -130,7 +141,11 @@ export default async function Page({ params }: PageProps) {
                 </div>
               )}
               <Suspense fallback={<Loader2 className="animate-spin" />}>
-                <Comments post={post} fullView showPostAsFirstItem={false} />
+                <Comments
+                  post={post}
+                  fullView
+                  showPostAsFirstItem={false}
+                />
               </Suspense>
             </div>
           </div>
