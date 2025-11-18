@@ -18,7 +18,7 @@ export default function PostMediaGallery({ attachments, className = "" }: PostMe
 
   if (attachments.length === 1) {
     return (
-      <div className={`relative w-full rounded-lg overflow-hidden mt-2 ${className}`}>
+      <div className={`relative w-full overflow-hidden ${className}`}>
         <MediaPreview media={attachments[0]} isSingle />
       </div>
     );
@@ -79,7 +79,7 @@ export default function PostMediaGallery({ attachments, className = "" }: PostMe
   const scrollNext = useCallback(() => emblaApi && emblaApi.scrollNext(), [emblaApi]);
 
   return (
-    <div className={`relative w-full rounded-lg overflow-hidden mt-2 group ${className}`} style={{ height: measured && maxHeight > 0 ? `${maxHeight}px` : 'auto' }}>
+    <div className={`relative w-full overflow-hidden group ${className}`} style={{ height: measured && maxHeight > 0 ? `${maxHeight}px` : 'auto' }}>
       <div className="h-full" ref={emblaRef}>
         <div className="flex" style={{ height: measured && maxHeight > 0 ? `${maxHeight}px` : 'auto' }}>
           {attachments.map((media, index) => (

@@ -68,9 +68,9 @@ export default async function Page({ params }: PageProps) {
       <div className="flex flex-1 w-full h-full">
         {/* Слева: галерея + блок автора + masonry */}
         <div className="flex flex-col w-[70%] h-full min-w-0">
-          <div className="flex-shrink-0 bg-black overflow-hidden" style={{ height: "70%", borderRadius: "0", margin: 0 }}>
+          <div className="flex-shrink-0 bg-black overflow-hidden" style={{ height: "70%", margin: 0, padding: 0 }}>
             {!!post.attachments.length ? (
-              <PostMediaGallery attachments={post.attachments} className="h-full w-full object-contain" />
+              <PostMediaGallery attachments={post.attachments} className="h-full w-full" />
             ) : (
               <div className="flex items-center justify-center h-full text-muted-foreground">
                 No media
@@ -78,7 +78,7 @@ export default async function Page({ params }: PageProps) {
             )}
           </div>
           {/* Новый блок с датой и автором */}
-          <div className="w-full bg-[hsl(var(--card))] flex flex-col px-4 mb-4">
+          <div className="w-full bg-[hsl(var(--card))] flex flex-col px-4">
             <div className="flex items-center gap-2 text-xs text-muted-foreground font-light leading-tight py-2">
               <span>{formatRelativeDate(post.createdAt)}</span>
               <span>·</span>
