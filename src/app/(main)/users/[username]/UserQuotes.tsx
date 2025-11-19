@@ -1,11 +1,12 @@
 "use client";
 
 import InfiniteScrollContainer from "@/components/InfiniteScrollContainer";
-import MasonryGrid from "@/components/MasonryGrid";
+import UserMasonryGrid from "./UserMasonryGrid";
 import PostCard from "@/components/posts/PostCard";
 import PostsLoadingSkeleton from "@/components/posts/PostsLoadingSkeleton";
 import kyInstance from "@/lib/ky";
 import { PostsPage } from "@/lib/types";
+import { normalizePostType } from "@/lib/postType";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 
@@ -26,31 +27,32 @@ export default function UserQuotes({ userId, loggedInUserId }: UserQuotesProps) 
     queryKey: ["post-feed", "user-quotes", userId],
     queryFn: ({ pageParam }) =>
       kyInstance
-        .get(
-          `/api/users/${userId}/posts`,
-          {
-            searchParams: {
-              userId: loggedInUserId,
-              ...(pageParam && { cursor: pageParam }),
-            },
-          }
-        )
+        .get(`/api/users/${userId}/posts`, {
+          searchParams: {
+            userId: loggedInUserId,
+            ...(pageParam && { cursor: pageParam }),
+          },
+        })
         .json<PostsPage>(),
     initialPageParam: null as string | null,
     getNextPageParam: (lastPage) => lastPage.nextCursor,
   });
 
   const allPosts = data?.pages.flatMap((page) => page.posts).filter(Boolean) || [];
-  const textPosts = allPosts.filter(post => !post.attachments || post.attachments.length === 0);
+  const quotePosts = allPosts.filter((post) => {
+    const hasAttachments = !!(post.attachments && post.attachments.length > 0);
+    const type = normalizePostType((post as any).type as string | undefined, hasAttachments);
+    return type === "QUOTE";
+  });
 
   if (status === "pending") {
     return <PostsLoadingSkeleton />;
   }
 
-  if (status === "success" && !textPosts.length && !hasNextPage) {
+  if (status === "success" && !quotePosts.length && !hasNextPage) {
     return (
       <p className="text-center text-muted-foreground">
-        No text posts yet.
+        Цитат пока нет.
       </p>
     );
   }
@@ -58,7 +60,7 @@ export default function UserQuotes({ userId, loggedInUserId }: UserQuotesProps) 
   if (status === "error") {
     return (
       <p className="text-center text-destructive">
-        An error occurred while loading text posts.
+        Ошибка при загрузке цитат.
       </p>
     );
   }
@@ -67,11 +69,11 @@ export default function UserQuotes({ userId, loggedInUserId }: UserQuotesProps) 
     <InfiniteScrollContainer
       onBottomReached={() => hasNextPage && !isFetching && fetchNextPage()}
     >
-      <MasonryGrid>
-        {textPosts.map((post) => (
+      <UserMasonryGrid>
+        {quotePosts.map((post) => (
           <PostCard key={post.id} post={post} />
         ))}
-      </MasonryGrid>
+      </UserMasonryGrid>
       {isFetchingNextPage && <Loader2 className="mx-auto my-3 animate-spin" />}
     </InfiniteScrollContainer>
   );

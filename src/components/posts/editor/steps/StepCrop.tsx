@@ -107,9 +107,14 @@ export default function StepCrop({
     }
   }
 
-  if (localAttachments.length === 0) return <div>Нет файлов для кроппинга</div>;
+  if (localAttachments.length === 0) {
+    return <div className="text-sm text-muted-foreground">Нет файлов для кроппинга</div>;
+  }
+
   const current = localAttachments[selectedIndex];
-  if (!imageSize) return <div>Загрузка изображения...</div>;
+  if (!imageSize) {
+    return <div className="text-sm text-muted-foreground">Загрузка изображения...</div>;
+  }
 
   return (
     <div className="w-full">
@@ -140,7 +145,7 @@ export default function StepCrop({
         >
           <X className="w-5 h-5" />
         </Button>
-        <Card className="flex justify-center items-center bg-muted/30 p-4 rounded-xl w-fit">
+        <Card className="flex justify-center items-center p-4 rounded-xl w-fit bg-[hsl(var(--card))] border border-border">
           <Cropper
             src={localPreviews[selectedIndex] || current.preview}
             aspectRatio={aspectRatio}
@@ -165,11 +170,7 @@ export default function StepCrop({
       </div>
 
       <div className="flex justify-between">
-        <Button
-          variant="outline"
-          size="lg"
-          onClick={onPrev}
-        >
+        <Button variant="outline" size="lg" onClick={onPrev}>
           <ChevronLeft className="w-5 h-5 mr-1" /> Назад
         </Button>
         <Button onClick={saveCropAndNext} size="lg">

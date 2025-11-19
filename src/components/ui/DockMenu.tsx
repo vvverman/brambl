@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Dock, DockItem, DockIcon, DockLabel } from '@/components/ui/shadcn-io/dock';
-import { Home, Search, Bookmark, Users, UserCheck, User, Bell, MessageCircle, PlusCircle, Sun, Moon } from 'lucide-react';
+import { Home, Search, Bookmark, User, Bell, MessageCircle, PlusCircle, Sun, Moon } from 'lucide-react';
 import { useSession } from '@/app/(main)/SessionProvider';
 import { usePostCreation } from '@/context/PostCreationContext';
 import kyInstance from '@/lib/ky';
@@ -87,15 +87,6 @@ export default function DockMenu() {
               <Bookmark className="h-6 w-6 scale-125" />
             </DockIcon>
             <DockLabel>Bookmarks</DockLabel>
-          </Link>
-        </DockItem>
-
-        <DockItem className="aspect-square rounded-full flex items-center justify-center">
-          <Link href="/followers" aria-label="Followers" tabIndex={-1}>
-            <DockIcon>
-              <UserCheck className="h-6 w-6 scale-125" />
-            </DockIcon>
-            <DockLabel>Followers</DockLabel>
           </Link>
         </DockItem>
 

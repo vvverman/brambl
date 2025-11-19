@@ -3,10 +3,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import FollowButton from "@/components/FollowButton";
 import FollowerCount from "@/components/FollowerCount";
 import Linkify from "@/components/Linkify";
-import UserAvatar from "@/components/UserAvatar";
+import UserPosts from "./UserPosts";
 import UserQuotes from "./UserQuotes";
 import UserMediaPosts from "./UserMediaPosts";
 import UserVideoPosts from "./UserVideoPosts";
+import UserMomentPosts from "./UserMomentPosts";
+import UserClipPosts from "./UserClipPosts";
 import prisma from "@/lib/prisma";
 import { FollowerInfo, getUserDataSelect, UserData } from "@/lib/types";
 import { formatNumber } from "@/lib/utils";
@@ -15,6 +17,9 @@ import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import EditProfileButton from "./EditProfileButton";
+import LogoutButton from "./LogoutButton";
+import Image from "next/image";
+import avatarPlaceholder from "@/assets/avatar-placeholder.png";
 
 interface PageProps {
   params: Promise<{ username: string }>;
@@ -69,25 +74,48 @@ export default async function Page({ params }: PageProps) {
   const user = await getUser(username, loggedInUser.id);
 
   return (
-    <main className="flex w-full min-w-0 gap-5">
-      <div className="w-full min-w-0 space-y-5">
-        <UserProfile user={user} loggedInUserId={loggedInUser.id} />
-        <Tabs defaultValue="posts">
-          <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="videos">Видео</TabsTrigger>
-            <TabsTrigger value="posts">Посты</TabsTrigger>
-            <TabsTrigger value="quotes">Тексты</TabsTrigger>
-          </TabsList>
-          <TabsContent value="videos" className="p-5">
-            <UserVideoPosts userId={user.id} loggedInUserId={loggedInUser.id} />
-          </TabsContent>
-          <TabsContent value="posts" className="p-5">
-            <UserMediaPosts userId={user.id} loggedInUserId={loggedInUser.id} />
-          </TabsContent>
-          <TabsContent value="quotes" className="p-5">
-            <UserQuotes userId={user.id} loggedInUserId={loggedInUser.id} />
-          </TabsContent>
-        </Tabs>
+    <main className="w-full min-w-0 px-5">
+      <div className="grid w-full min-w-0 gap-8 md:grid-cols-[20%_minmax(0,1fr)]">
+        <section className="min-w-0">
+          <UserProfile user={user} loggedInUserId={loggedInUser.id} />
+        </section>
+
+        <section className="min-w-0">
+          <Tabs defaultValue="articles">
+            <TabsList className="w-full grid grid-cols-6">
+              <TabsTrigger value="articles">Статьи</TabsTrigger>
+              <TabsTrigger value="quotes">Цитаты</TabsTrigger>
+              <TabsTrigger value="photos">Фото</TabsTrigger>
+              <TabsTrigger value="videos">Видео</TabsTrigger>
+              <TabsTrigger value="moments">Моменты</TabsTrigger>
+              <TabsTrigger value="clips">Сторис</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="articles" className="mt-4">
+              <UserPosts userId={user.id} loggedInUserId={loggedInUser.id} />
+            </TabsContent>
+
+            <TabsContent value="quotes" className="mt-4">
+              <UserQuotes userId={user.id} loggedInUserId={loggedInUser.id} />
+            </TabsContent>
+
+            <TabsContent value="photos" className="mt-4">
+              <UserMediaPosts userId={user.id} loggedInUserId={loggedInUser.id} />
+            </TabsContent>
+
+            <TabsContent value="videos" className="mt-4">
+              <UserVideoPosts userId={user.id} loggedInUserId={loggedInUser.id} />
+            </TabsContent>
+
+            <TabsContent value="moments" className="mt-4">
+              <UserMomentPosts userId={user.id} loggedInUserId={loggedInUser.id} />
+            </TabsContent>
+
+            <TabsContent value="clips" className="mt-4">
+              <UserClipPosts userId={user.id} loggedInUserId={loggedInUser.id} />
+            </TabsContent>
+          </Tabs>
+        </section>
       </div>
     </main>
   );
@@ -106,32 +134,49 @@ async function UserProfile({ user, loggedInUserId }: UserProfileProps) {
     ),
   };
 
+  const avatarSrc =
+    user.avatarUrl && user.avatarUrl.length > 0
+      ? `${user.avatarUrl}?t=${Date.now()}`
+      : avatarPlaceholder;
+
   return (
     <div className="h-fit w-full space-y-5 rounded-2xl bg-transparent p-5 shadow-sm">
-      <UserAvatar
-        avatarUrl={user.avatarUrl}
-        size={250}
-        className="mx-auto size-full max-h-60 max-w-60 rounded-full"
-      />
-      <div className="flex flex-wrap gap-3 sm:flex-nowrap">
-        <div className="me-auto space-y-3">
-          <div>
-            <h1 className="text-3xl font-bold">{user.displayName}</h1>
-            <div className="text-muted-foreground">@{user.username}</div>
-          </div>
-          <div>Member since {formatDate(user.createdAt, "MMM d, yyyy")}</div>
-          <div className="flex items-center gap-3">
-            <span>
-              Posts:{" "}
-              <span className="font-semibold">
-                {formatNumber(user._count.posts)}
-              </span>
-            </span>
-            <FollowerCount userId={user.id} initialState={followerInfo} />
-          </div>
+      <div className="w-full aspect-square overflow-hidden rounded-2xl">
+        <Image
+          src={avatarSrc}
+          alt="User avatar"
+          width={600}
+          height={600}
+          className="h-full w-full object-cover"
+        />
+      </div>
+
+      <div className="flex flex-col gap-3">
+        <div>
+          <h1 className="text-3xl font-bold break-words">
+            {user.displayName}
+          </h1>
+          <div className="text-muted-foreground break-all">@{user.username}</div>
         </div>
+        <div className="text-sm text-muted-foreground">
+          Member since {formatDate(user.createdAt, "MMM d, yyyy")}
+        </div>
+        <div className="flex flex-wrap items-center gap-3 text-sm">
+          <span>
+            Posts:{" "}
+            <span className="font-semibold">
+              {formatNumber(user._count.posts)}
+            </span>
+          </span>
+          <FollowerCount userId={user.id} initialState={followerInfo} />
+        </div>
+      </div>
+      <div className="flex justify-start gap-2">
         {user.id === loggedInUserId ? (
-          <EditProfileButton user={user} />
+          <>
+            <EditProfileButton user={user} />
+            <LogoutButton />
+          </>
         ) : (
           <FollowButton userId={user.id} initialState={followerInfo} />
         )}
@@ -140,7 +185,7 @@ async function UserProfile({ user, loggedInUserId }: UserProfileProps) {
         <>
           <hr />
           <Linkify>
-            <div className="overflow-hidden whitespace-pre-line break-words">
+            <div className="overflow-hidden whitespace-pre-line break-words text-sm">
               {user.bio}
             </div>
           </Linkify>

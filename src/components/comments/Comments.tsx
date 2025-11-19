@@ -51,6 +51,10 @@ export default function Comments({
   const attachments = post.attachments ?? [];
   const hasMedia = attachments.length > 0;
 
+  const rawType = (post as any).type as string | undefined;
+  const isArticlePost = rawType === "ARTICLE";
+  const isQuotePost = rawType === "QUOTE";
+
   const loadingBlock =
     status === "pending" ? (
       <div className="flex justify-center">
@@ -68,9 +72,6 @@ export default function Comments({
   const renderPostBodyCompact = () => {
     if (!post.content) return null;
 
-    const rawType = (post as any).type as string | undefined;
-    const isQuote = rawType === "QUOTE";
-
     return (
       <div className="flex gap-2">
         <UserTooltip user={post.user}>
@@ -79,26 +80,39 @@ export default function Comments({
           </Link>
         </UserTooltip>
         <div className="flex-1 text-xs min-w-0">
-          <div className="flex gap-1">
-            <UserTooltip user={post.user}>
-              <Link
-                href={`/users/${post.user.username}`}
-                className="font-bold hover:underline"
-              >
-                @{post.user.username}
-              </Link>
-            </UserTooltip>
-            <span className="text-muted-foreground">
-              {formatRelativeDate(post.createdAt)}
-            </span>
-          </div>
-          <p
-            className={`mt-1 text-muted-foreground break-words break-all ${
-              isQuote ? "text-[13px]" : ""
-            }`}
-          >
-            <Linkify>{post.content}</Linkify>
-          </p>
+          {isArticlePost && post.title ? (
+            <div className="font-semibold text-[13px] break-words line-clamp-2">
+              {post.title}
+            </div>
+          ) : (
+            <div className="flex gap-1">
+              <UserTooltip user={post.user}>
+                <Link
+                  href={`/users/${post.user.username}`}
+                  className="font-bold hover:underline"
+                >
+                  @{post.user.username}
+                </Link>
+              </UserTooltip>
+              <span className="text-muted-foreground">
+                {formatRelativeDate(post.createdAt)}
+              </span>
+            </div>
+          )}
+          {isArticlePost ? (
+            <div
+              className="mt-1 text-muted-foreground break-words prose prose-sm max-w-none dark:prose-invert"
+              dangerouslySetInnerHTML={{ __html: post.content }}
+            />
+          ) : (
+            <p
+              className={`mt-1 text-muted-foreground break-words break-all ${
+                isQuotePost ? "text-[13px]" : ""
+              }`}
+            >
+              <Linkify>{post.content}</Linkify>
+            </p>
+          )}
         </div>
       </div>
     );
@@ -156,11 +170,18 @@ export default function Comments({
                     {formatRelativeDate(post.createdAt)}
                   </span>
                 </div>
-                <Linkify>
-                  <p className="mt-1 whitespace-pre-line break-words text-sm">
-                    {post.content}
-                  </p>
-                </Linkify>
+                {isArticlePost ? (
+                  <div
+                    className="mt-1 whitespace-pre-wrap break-words text-sm prose prose-sm max-w-none dark:prose-invert"
+                    dangerouslySetInnerHTML={{ __html: post.content }}
+                  />
+                ) : (
+                  <Linkify>
+                    <p className="mt-1 whitespace-pre-line break-words text-sm">
+                      {post.content}
+                    </p>
+                  </Linkify>
+                )}
               </div>
             </div>
           )}

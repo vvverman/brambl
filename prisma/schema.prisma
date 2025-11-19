@@ -103,23 +103,24 @@ model Message {
 model Post {
   coverUrl String?
 
-  id                  String         @id @default(cuid())
-  type                String
-  content             String
-  userId              String
-  user                User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  attachments         Media[]
-  likes               Like[]
-  bookmarks           Bookmark[]
-  comments            Comment[]
+  id          String         @id @default(cuid())
+  type        String
+  content     String
+  title       String?        // заголовок статьи (опциональный для старых постов)
+  userId      String
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  attachments Media[]
+  likes       Like[]
+  bookmarks   Bookmark[]
+  comments    Comment[]
   linkedNotifications Notification[]
 
   aspectRatio String @default("VERTICAL_9_16")
 
   createdAt DateTime @default(now())
 
-  postCategoryId String
-  postCategory   Category  @relation(fields: [postCategoryId], references: [id])
+  // многие-ко-многим с категориями через join-таблицу
+  categories PostCategory[]
 
   @@map("posts")
 }
@@ -243,9 +244,21 @@ model Category {
   id    String  @id @default(cuid())
   name  String  @unique
 
-  posts Post[]
+  posts PostCategory[]
 
   @@map("categories")
+}
+
+// Join-таблица пост ↔ категория
+model PostCategory {
+  postId     String
+  categoryId String
+
+  post     Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([postId, categoryId])
+  @@map("post_categories")
 }
 
 enum AspectRatio {

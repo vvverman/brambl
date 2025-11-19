@@ -49,8 +49,9 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
   const [postType, setPostType] = useState<PostEditorType>("article");
   const [attachments, setAttachments] = useState<FileWithPreview[]>([]);
   const [croppedPreviews, setCroppedPreviews] = useState<string[]>([]);
+  const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
-  const [category, setCategory] = useState("");
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -72,8 +73,8 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
       alert("Выберите тип поста");
       return;
     }
-    if (!category) {
-      alert("Выберите категорию поста");
+    if (selectedCategories.length === 0) {
+      alert("Выберите хотя бы одну категорию поста");
       return;
     }
 
@@ -82,22 +83,36 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
       return;
     }
 
-    const trimmedContent = content.trim();
+    const rawContent = content ?? "";
+    const plainContent = rawContent
+      .replace(/<[^>]*>/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
 
     if (postType === "quote") {
-      const length = trimmedContent.length;
+      const length = plainContent.length;
       if (length < 50 || length > 320) {
         alert("Цитата должна содержать от 50 до 320 символов");
         return;
       }
     }
 
+    if (postType === "article") {
+      if (!title.trim()) {
+        alert("Введите заголовок статьи");
+        return;
+      }
+      if (plainContent.length < 320) {
+        alert("Статья должна содержать минимум 320 символов текста");
+        return;
+      }
+    }
+
     if (
-      (postType === "article" ||
-        postType === "video" ||
+      (postType === "video" ||
         postType === "moment" ||
         postType === "clip") &&
-      trimmedContent.length === 0
+      plainContent.length === 0
     ) {
       alert("Введите текст поста");
       return;
@@ -112,8 +127,9 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
     try {
       const payload = {
         type: mapPostType(postType),
+        title: title.trim() || null,
         content,
-        postCategoryId: category,
+        postCategoryIds: selectedCategories,
         images: postType === "photo" ? croppedPreviews : [],
       };
 
@@ -138,10 +154,11 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
 
       if (onSuccess) onSuccess();
 
+      setTitle("");
       setContent("");
       setAttachments([]);
       setCroppedPreviews([]);
-      setCategory("");
+      setSelectedCategories([]);
       setPostType("article");
       setStep(1);
     } catch (error) {
@@ -199,8 +216,11 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
       )}
       {step === 4 && (
         <StepCategory
-          category={category}
-          setCategory={setCategory}
+          postType={postType}
+          title={title}
+          setTitle={setTitle}
+          selectedCategories={selectedCategories}
+          setSelectedCategories={setSelectedCategories}
           onNext={handleCategoryNext}
           onPrev={handleCategoryPrev}
           isSubmitting={isSubmitting}

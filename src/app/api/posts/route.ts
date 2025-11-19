@@ -23,35 +23,62 @@ export async function POST(request: Request) {
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     const body = await request.json();
-    const { type, content, images, postCategoryId } = body as {
+    const { type, content, title, images, postCategoryIds } = body as {
       type?: string;
       content?: string;
+      title?: string;
       images?: string[];
-      postCategoryId?: string;
+      postCategoryIds?: string[];
     };
 
     if (!type || !isValidPostType(type)) {
       return NextResponse.json({ error: "valid post type is required" }, { status: 400 });
     }
 
-    if (!postCategoryId) {
+    if (!Array.isArray(postCategoryIds) || postCategoryIds.length === 0) {
       return NextResponse.json(
-        { error: "postCategoryId (category name) is required" },
+        { error: "postCategoryIds (category names) are required" },
         { status: 400 },
       );
     }
 
-    const category = await prisma.category.findUnique({
-      where: { name: postCategoryId },
+    const uniqueNames = Array.from(new Set(postCategoryIds.map((n) => String(n).trim()))).filter(
+      (n) => n.length > 0,
+    );
+
+    if (uniqueNames.length === 0) {
+      return NextResponse.json(
+        { error: "At least one non-empty category name is required" },
+        { status: 400 },
+      );
+    }
+
+    if (uniqueNames.length > 3) {
+      return NextResponse.json(
+        { error: "No more than 3 categories are allowed" },
+        { status: 400 },
+      );
+    }
+
+    const categories = await prisma.category.findMany({
+      where: { name: { in: uniqueNames } },
     });
 
-    if (!category) {
-      return NextResponse.json({ error: "Invalid category name" }, { status: 400 });
+    if (categories.length === 0) {
+      return NextResponse.json({ error: "Invalid category names" }, { status: 400 });
     }
 
     const rawContent = content ?? "";
     const trimmedContent = rawContent.trim();
+    const titleTrimmed = (title ?? "").trim();
     const imageList = Array.isArray(images) ? images : [];
+
+    // Плэйн‑текст без HTML‑тегов для проверки длины статьи
+    const plainFromHtml = rawContent
+      .replace(/<[^>]*>/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    const plainLength = plainFromHtml.length;
 
     if (type === "QUOTE") {
       const len = trimmedContent.length;
@@ -63,15 +90,34 @@ export async function POST(request: Request) {
       }
     }
 
+    if (type === "ARTICLE") {
+      if (!titleTrimmed) {
+        return NextResponse.json(
+          { error: "Title is required for article posts" },
+          { status: 400 },
+        );
+      }
+      if (plainLength < 320) {
+        return NextResponse.json(
+          { error: "Article content must be at least 320 characters" },
+          { status: 400 },
+        );
+      }
+    }
+
     if (
-      (type === "ARTICLE" ||
-        type === "VIDEO" ||
-        type === "MOMENT" ||
-        type === "CLIP") &&
-      trimmedContent.length === 0
+      (type === "VIDEO" || type === "MOMENT" || type === "CLIP") &&
+      plainLength === 0
     ) {
       return NextResponse.json(
         { error: "Content is required for this post type" },
+        { status: 400 },
+      );
+    }
+
+    if (type === "PHOTO" && imageList.length === 0) {
+      return NextResponse.json(
+        { error: "At least one image is required for photo posts" },
         { status: 400 },
       );
     }
@@ -96,9 +142,23 @@ export async function POST(request: Request) {
         userId: user.id,
         type,
         content: rawContent,
-        postCategoryId: category.id,
+        title: titleTrimmed || null,
         aspectRatio,
         ...(attachmentsData ? { attachments: attachmentsData } : {}),
+        categories: {
+          create: categories.map((category) => ({
+            category: {
+              connect: { id: category.id },
+            },
+          })),
+        },
+      },
+      include: {
+        categories: {
+          include: {
+            category: true,
+          },
+        },
       },
     });
 

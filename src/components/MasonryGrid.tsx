@@ -20,7 +20,7 @@ export default function MasonryGrid({ children }: MasonryGridProps) {
     <Masonry
       breakpointCols={breakpointColumns}
       className="flex w-full gap-4"
-      columnClassName="space-y-4"
+      columnClassName="space-y-2"
     >
       {children}
     </Masonry>

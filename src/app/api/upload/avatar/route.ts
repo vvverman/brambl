@@ -5,11 +5,13 @@ import { PutObjectCommand } from '@aws-sdk/client-s3';
 import { S3Client } from '@aws-sdk/client-s3';
 
 const s3 = new S3Client({
-  region: process.env.VK_CLOUD_REGION || 'ru-central1',
-  endpoint: `https://${process.env.VK_CLOUD_ENDPOINT}`,
+  // VK Cloud S3-совместимое хранилище
+  region: 'ru-central1',
+  endpoint: 'https://hb.vkcs.cloud',
   credentials: {
-    accessKeyId: process.env.VK_CLOUD_ACCESS_KEY_ID!,
-    secretAccessKey: process.env.VK_CLOUD_SECRET_ACCESS_KEY!,
+    // Берём те же ключи, что и для остальных загрузок
+    accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
+    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
   },
 });
 
@@ -24,7 +26,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const formData = await req.formData();
-    const file = formData.get('file') as File;
+    const file = formData.get('file') as File | null;
 
     if (!file) {
       return NextResponse.json({ error: 'No file provided' }, { status: 400 });
@@ -46,7 +48,7 @@ export async function POST(req: NextRequest) {
 
     await s3.send(new PutObjectCommand(params));
 
-    const publicUrl = `https://${BUCKET_NAME}.${process.env.VK_CLOUD_ENDPOINT}/${key}`;
+    const publicUrl = `https://${BUCKET_NAME}.hb.vkcs.cloud/${key}`;
 
     await prisma.user.update({
       where: { id: user.id },
@@ -54,8 +56,14 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json({ avatarUrl: publicUrl });
-  } catch (error) {
+  } catch (error: any) {
     console.error('Avatar upload error:', error);
-    return NextResponse.json({ error: 'Upload failed' }, { status: 500 });
+    return NextResponse.json(
+      {
+        error: 'Upload failed',
+        details: error?.message ?? String(error),
+      },
+      { status: 500 },
+    );
   }
 }

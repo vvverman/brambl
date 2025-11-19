@@ -2,7 +2,7 @@
 
 import { DndContext, DragEndEvent } from "@dnd-kit/core";
 import { arrayMove, SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import { CSS } from '@dnd-kit/utilities';
+import { CSS } from "@dnd-kit/utilities";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { X } from "lucide-react";
@@ -35,19 +35,25 @@ function SortableItem({ id, preview, onRemove }: { id: string; preview: string; 
       style={style}
       {...attributes}
       {...listeners}
-      className={cn("relative bg-muted/50 rounded-xl p-2 shadow w-[180px] flex flex-col items-center", "overflow-hidden")}
+      className={cn(
+        "relative rounded-xl p-2 shadow w-[180px] flex flex-col items-center",
+        "bg-[hsl(var(--card))] border border-border overflow-hidden"
+      )}
     >
       <Button
         size="icon"
         variant="ghost"
-        className="absolute top-2 right-2 z-10 bg-muted/70 hover:bg-destructive/80"
-        onClick={e => { e.stopPropagation(); onRemove(); }}
+        className="absolute top-2 right-2 z-10 bg-[hsl(var(--background))]/70 hover:bg-destructive/80"
+        onClick={(e) => {
+          e.stopPropagation();
+          onRemove();
+        }}
         aria-label="Удалить"
         tabIndex={0}
       >
         <X className="h-5 w-5" />
       </Button>
-      <CardContent className="flex items-center justify-center p-0 w-full">
+      <CardContent className="flex items-center justify-center p-0 w-full bg-[hsl(var(--background))]">
         <img
           src={preview}
           alt="preview"
@@ -55,9 +61,8 @@ function SortableItem({ id, preview, onRemove }: { id: string; preview: string; 
           style={{
             maxHeight: 250,
             objectFit: "contain",
-            background: "#222",
             pointerEvents: "none",
-            userSelect: "none"
+            userSelect: "none",
           }}
           draggable={false}
         />
@@ -67,11 +72,10 @@ function SortableItem({ id, preview, onRemove }: { id: string; preview: string; 
 }
 
 export default function StepUpload({ attachments, setAttachments, onNext, onPrev }: StepUploadProps) {
-
   function onFileChange(event: React.ChangeEvent<HTMLInputElement>) {
     if (!event.target.files) return;
     const newFiles = Array.from(event.target.files)
-      .filter(file => file.type.startsWith("image"))
+      .filter((file) => file.type.startsWith("image"))
       .map((file) => ({
         id: URL.createObjectURL(file),
         file,
@@ -88,8 +92,8 @@ export default function StepUpload({ attachments, setAttachments, onNext, onPrev
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event;
     if (over && active.id !== over.id) {
-      const oldIndex = attachments.findIndex(f => f.id === active.id);
-      const newIndex = attachments.findIndex(f => f.id === over.id);
+      const oldIndex = attachments.findIndex((f) => f.id === active.id);
+      const newIndex = attachments.findIndex((f) => f.id === over.id);
       setAttachments(arrayMove(attachments, oldIndex, newIndex));
     }
   }
@@ -105,10 +109,12 @@ export default function StepUpload({ attachments, setAttachments, onNext, onPrev
             </span>
           </Button>
         </label>
-        <span className="text-lg font-semibold">Число файлов: {attachments.length}</span>
+        <span className="text-lg font-semibold text-[hsl(var(--foreground))]">
+          Число файлов: {attachments.length}
+        </span>
       </div>
       <DndContext onDragEnd={handleDragEnd}>
-        <SortableContext items={attachments.map(f => f.id)} strategy={verticalListSortingStrategy}>
+        <SortableContext items={attachments.map((f) => f.id)} strategy={verticalListSortingStrategy}>
           <div className="flex gap-4 flex-wrap">
             {attachments.map((file) => (
               <SortableItem key={file.id} id={file.id} preview={file.preview} onRemove={() => handleRemove(file.id)} />
@@ -117,18 +123,10 @@ export default function StepUpload({ attachments, setAttachments, onNext, onPrev
         </SortableContext>
       </DndContext>
       <div className="flex justify-between mt-8">
-        <Button
-          variant="outline"
-          size="lg"
-          onClick={onPrev}
-        >
+        <Button variant="outline" size="lg" onClick={onPrev}>
           Назад
         </Button>
-        <Button
-          onClick={onNext}
-          size="lg"
-          disabled={attachments.length === 0}
-        >
+        <Button onClick={onNext} size="lg" disabled={attachments.length === 0}>
           Далее
         </Button>
       </div>

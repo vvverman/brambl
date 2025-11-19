@@ -1,11 +1,12 @@
 "use client";
 
 import InfiniteScrollContainer from "@/components/InfiniteScrollContainer";
-import MasonryGrid from "@/components/MasonryGrid";
+import UserMasonryGrid from "./UserMasonryGrid";
 import PostCard from "@/components/posts/PostCard";
 import PostsLoadingSkeleton from "@/components/posts/PostsLoadingSkeleton";
 import kyInstance from "@/lib/ky";
 import { PostsPage } from "@/lib/types";
+import { normalizePostType } from "@/lib/postType";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 
@@ -26,24 +27,23 @@ export default function UserVideoPosts({ userId, loggedInUserId }: UserVideoPost
     queryKey: ["post-feed", "user-video-posts", userId],
     queryFn: ({ pageParam }) =>
       kyInstance
-        .get(
-          `/api/users/${userId}/posts`,
-          {
-            searchParams: {
-              userId: loggedInUserId,
-              ...(pageParam && { cursor: pageParam }),
-            },
-          }
-        )
+        .get(`/api/users/${userId}/posts`, {
+          searchParams: {
+            userId: loggedInUserId,
+            ...(pageParam && { cursor: pageParam }),
+          },
+        })
         .json<PostsPage>(),
     initialPageParam: null as string | null,
     getNextPageParam: (lastPage) => lastPage.nextCursor,
   });
 
   const allPosts = data?.pages.flatMap((page) => page.posts).filter(Boolean) || [];
-  const videoPosts = allPosts.filter(post => 
-    post.attachments && post.attachments.some(attachment => attachment.type === "VIDEO")
-  );
+  const videoPosts = allPosts.filter((post) => {
+    const hasAttachments = !!(post.attachments && post.attachments.length > 0);
+    const type = normalizePostType((post as any).type as string | undefined, hasAttachments);
+    return type === "VIDEO" || type === "CLIP";
+  });
 
   if (status === "pending") {
     return <PostsLoadingSkeleton />;
@@ -52,7 +52,7 @@ export default function UserVideoPosts({ userId, loggedInUserId }: UserVideoPost
   if (status === "success" && !videoPosts.length && !hasNextPage) {
     return (
       <p className="text-center text-muted-foreground">
-        No video posts yet.
+        Видео‑постов пока нет.
       </p>
     );
   }
@@ -60,7 +60,7 @@ export default function UserVideoPosts({ userId, loggedInUserId }: UserVideoPost
   if (status === "error") {
     return (
       <p className="text-center text-destructive">
-        An error occurred while loading video posts.
+        Ошибка при загрузке видео‑постов.
       </p>
     );
   }
@@ -69,11 +69,11 @@ export default function UserVideoPosts({ userId, loggedInUserId }: UserVideoPost
     <InfiniteScrollContainer
       onBottomReached={() => hasNextPage && !isFetching && fetchNextPage()}
     >
-      <MasonryGrid>
+      <UserMasonryGrid>
         {videoPosts.map((post) => (
           <PostCard key={post.id} post={post} />
         ))}
-      </MasonryGrid>
+      </UserMasonryGrid>
       {isFetchingNextPage && <Loader2 className="mx-auto my-3 animate-spin" />}
     </InfiniteScrollContainer>
   );

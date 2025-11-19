@@ -20,6 +20,7 @@ export default function PostMediaGalleryCard({
   const [maxAllowed, setMaxAllowed] = useState(680);
   if (attachments.length === 0) return null;
 
+  // Одиночное вложение — отдельная ветка
   if (attachments.length === 1) {
     return (
       <div
@@ -187,26 +188,26 @@ function PostCardMediaPreview({
 
   const showMeasured = isMultiple && measured && maxHeight > 0;
 
+  // Одиночная картинка: full-bleed без внутренних полей
   if (isSingle) {
     return (
-      <div className="relative w-full overflow-hidden">
+      <div className="relative w-full overflow-hidden aspect-[3/4] md:aspect-[4/5]">
         {media.type === "IMAGE" && (
           <>
             <Image
               src={media.url}
               alt=""
               fill
-              className="absolute inset-0 object-cover z-0 scale-200 blur-3xl opacity-70"
+              className="absolute inset-0 object-cover z-0 scale-125 blur-3xl opacity-60"
               sizes="100vw"
               priority={false}
             />
             <Image
               src={media.url}
               alt="Attachment"
-              width={0}
-              height={0}
+              fill
               sizes="100vw"
-              className="relative z-10 w-full h-auto object-contain max-h-[400px] md:max-h-[680px]"
+              className="relative z-10 object-cover"
               priority={true}
             />
           </>
@@ -215,11 +216,11 @@ function PostCardMediaPreview({
           <video
             src={media.url}
             controls
-            className="relative w-full h-auto object-contain max-h-[400px] md:max-h-[680px]"
+            className="absolute inset-0 w-full h-full object-cover"
           />
         )}
         {media.type !== "IMAGE" && media.type !== "VIDEO" && (
-          <div className="w-full h-48 flex items-center justify-center bg-gray-200 text-destructive">
+          <div className="absolute inset-0 flex items-center justify-center bg-gray-200 text-destructive">
             Unsupported media type
           </div>
         )}

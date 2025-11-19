@@ -22,10 +22,8 @@ export async function getSimilarPostsForPost(id: string) {
 
   const current = await prisma.post.findUnique({
     where: { id },
-    select: {
-      id: true,
-      type: true,
-      postCategoryId: true,
+    include: {
+      categories: true,
     },
   });
 
@@ -33,11 +31,21 @@ export async function getSimilarPostsForPost(id: string) {
     return [];
   }
 
+  const categoryIds = current.categories.map((c) => c.categoryId);
+
+  if (categoryIds.length === 0) {
+    return [];
+  }
+
   const similar = await prisma.post.findMany({
     where: {
       id: { not: id },
-      postCategoryId: current.postCategoryId,
       type: current.type,
+      categories: {
+        some: {
+          categoryId: { in: categoryIds },
+        },
+      },
     },
     orderBy: {
       createdAt: "desc",

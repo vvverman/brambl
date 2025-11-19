@@ -43,9 +43,10 @@ export function getPostDataSelect(loggedInUserId: string) {
     id: true,
     coverUrl: true,
     content: true,
+    title: true,
     createdAt: true,
     aspectRatio: true,
-    type: true, // важно: явно забираем тип поста
+    type: true,
     user: { select: getUserDataSelect(loggedInUserId) },
     attachments: true,
     likes: {

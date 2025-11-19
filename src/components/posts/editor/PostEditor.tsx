@@ -153,12 +153,12 @@ export default function PostEditor({ onSuccess }: { onSuccess?: () => void } = {
   return (
     <>
       {croppingImage ? (
-        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/70 p-4">
-          <div className="bg-white rounded-lg p-4 max-w-lg w-full">
+        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-background/80 p-4">
+          <div className="bg-[hsl(var(--card))] rounded-lg p-4 max-w-lg w-full">
             <h3 className="text-lg font-semibold mb-2">Обрезать обложку</h3>
             <div className="mb-2">
               <select
-                className="w-full mb-4 border rounded p-2"
+                className="w-full mb-4 border rounded p-2 bg-[hsl(var(--background))] text-[hsl(var(--foreground))]"
                 value={selectedAspectRatio}
                 onChange={(e) => setSelectedAspectRatio(Number(e.target.value))}
               >
@@ -172,7 +172,7 @@ export default function PostEditor({ onSuccess }: { onSuccess?: () => void } = {
                 src={croppingImage}
                 aspectRatio={selectedAspectRatio}
                 onReady={setCropperRef}
-                className="w-full h-80"
+                className="w-full h-80 rounded-lg"
                 stencilProps={{
                   handlers: true,
                   lines: true,
@@ -208,11 +208,11 @@ export default function PostEditor({ onSuccess }: { onSuccess?: () => void } = {
           </div>
         </div>
       ) : (
-        <div className="flex flex-col gap-5 rounded-2xl bg-transparent p-5 shadow-sm transition">
+        <div className="flex flex-col gap-5 rounded-2xl bg-[hsl(var(--card))] p-5 shadow-sm transition">
           {step === 1 && (
             <>
               {coverPreview && (
-                <div className="relative w-full h-60 rounded-lg overflow-hidden mb-4">
+                <div className="relative w-full h-60 rounded-lg overflow-hidden mb-4 bg-[hsl(var(--background))]">
                   <img
                     src={coverPreview}
                     alt="Cover preview"
@@ -231,7 +231,7 @@ export default function PostEditor({ onSuccess }: { onSuccess?: () => void } = {
 
               <button
                 onClick={handleCoverClick}
-                className="mb-4 rounded-md border border-dashed border-muted-foreground px-4 py-2 text-muted-foreground hover:bg-muted/10"
+                className="mb-4 rounded-md border border-dashed border-border px-4 py-2 text-muted-foreground hover:bg-[hsl(var(--muted))]"
                 type="button"
               >
                 {coverPreview ? "Изменить обложку" : "Добавить обложку (не обязательно)"}
