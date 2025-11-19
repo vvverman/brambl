@@ -1,5 +1,14 @@
 import { Prisma } from "@prisma/client";
 
+/** Тип поста по бизнес-логике (строковый enum поверх Post.type) */
+export type PostType =
+  | "QUOTE"   // Цитата
+  | "ARTICLE" // Статья (бывший «только текст»)
+  | "PHOTO"   // Фото-пост
+  | "VIDEO"   // Видео-пост
+  | "MOMENT"  // Момент (сторис)
+  | "CLIP";   // Клип (вертикальное ограниченное видео)
+
 export function getUserDataSelect(loggedInUserId: string) {
   return {
     id: true,
@@ -36,6 +45,7 @@ export function getPostDataSelect(loggedInUserId: string) {
     content: true,
     createdAt: true,
     aspectRatio: true,
+    type: true, // важно: явно забираем тип поста
     user: { select: getUserDataSelect(loggedInUserId) },
     attachments: true,
     likes: {
@@ -52,9 +62,14 @@ export function getPostDataSelect(loggedInUserId: string) {
   } satisfies Prisma.PostSelect;
 }
 
-export type PostData = Prisma.PostGetPayload<{
+// Базовый тип от Prisma (type: string), сверху сужаем до PostType
+type BasePostData = Prisma.PostGetPayload<{
   select: ReturnType<typeof getPostDataSelect>;
 }>;
+
+export type PostData = BasePostData & {
+  type: PostType;
+};
 
 export interface PostsPage {
   posts: PostData[];

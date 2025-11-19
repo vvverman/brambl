@@ -68,6 +68,9 @@ export default function Comments({
   const renderPostBodyCompact = () => {
     if (!post.content) return null;
 
+    const rawType = (post as any).type as string | undefined;
+    const isQuote = rawType === "QUOTE";
+
     return (
       <div className="flex gap-2">
         <UserTooltip user={post.user}>
@@ -89,7 +92,11 @@ export default function Comments({
               {formatRelativeDate(post.createdAt)}
             </span>
           </div>
-          <p className="mt-1 text-muted-foreground break-words break-all">
+          <p
+            className={`mt-1 text-muted-foreground break-words break-all ${
+              isQuote ? "text-[13px]" : ""
+            }`}
+          >
             <Linkify>{post.content}</Linkify>
           </p>
         </div>
@@ -97,8 +104,6 @@ export default function Comments({
     );
   };
 
-  // компактный рендер одного комментария (последнего) — меньший шрифт, без времени,
-  // текст сразу после юзернейма в одной строке
   const renderCompactComment = (comment: (typeof comments)[number]) => {
     return (
       <div className="flex gap-2">
@@ -189,9 +194,7 @@ export default function Comments({
     );
   }
 
-  // КОМПАКТНЫЙ РЕЖИМ
   if (compact) {
-    // 1) Только тело поста (верхняя "серая" карточка для текстовых постов)
     if (compactVariant === "text-body") {
       return (
         <div className="space-y-3">
@@ -202,7 +205,6 @@ export default function Comments({
       );
     }
 
-    // 2) Только последний комментарий (нижний блок для текстовых постов)
     if (compactVariant === "text-last") {
       return (
         <div className="space-y-3">
@@ -213,7 +215,6 @@ export default function Comments({
       );
     }
 
-    // 3) Вариант по умолчанию (карточки с медиа)
     const displayComment =
       lastComment ||
       (!hasMedia && post.content
@@ -234,7 +235,6 @@ export default function Comments({
     );
   }
 
-  // Обычный неполный режим (если где-то используется без compact/fullView)
   const displayComment =
     !lastComment && post.content
       ? {

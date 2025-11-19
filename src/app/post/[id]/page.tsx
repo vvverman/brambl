@@ -1,5 +1,5 @@
 import PostPage from "@/components/posts/PostPage";
-import { getPostById } from "@/components/posts/actions";
+import { getPostById, getSimilarPostsForPost } from "@/components/posts/actions";
 import { notFound } from "next/navigation";
 
 interface PageProps {
@@ -7,11 +7,14 @@ interface PageProps {
 }
 
 export default async function Page({ params }: PageProps) {
-  const { id } = await params;
+  const { id } = params;
   const post = await getPostById(id);
-  console.log("Loaded post:", post);
+
   if (!post) {
     notFound();
   }
-  return <PostPage post={post} />;
+
+  const similarPosts = await getSimilarPostsForPost(id);
+
+  return <PostPage post={post} similarPosts={similarPosts} />;
 }

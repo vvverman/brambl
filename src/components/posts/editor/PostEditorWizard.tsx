@@ -9,7 +9,9 @@ import StepUpload from "./steps/StepUpload";
 import StepCrop from "./steps/StepCrop";
 import StepCategory from "./steps/StepCategory";
 
-type PostType = "text" | "photo" | "video";
+type PostEditorType = "quote" | "article" | "photo" | "video" | "moment" | "clip";
+
+type BackendPostType = "QUOTE" | "ARTICLE" | "PHOTO" | "VIDEO" | "MOMENT" | "CLIP";
 
 interface FileWithPreview {
   id: string;
@@ -22,12 +24,29 @@ interface PostEditorWizardProps {
   onSuccess?: () => void;
 }
 
+function mapPostType(type: PostEditorType): BackendPostType {
+  switch (type) {
+    case "quote":
+      return "QUOTE";
+    case "article":
+      return "ARTICLE";
+    case "photo":
+      return "PHOTO";
+    case "video":
+      return "VIDEO";
+    case "moment":
+      return "MOMENT";
+    case "clip":
+      return "CLIP";
+  }
+}
+
 export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
   const { userId } = usePostCreation();
   const queryClient = useQueryClient();
 
   const [step, setStep] = useState(1);
-  const [postType, setPostType] = useState<PostType>("text");
+  const [postType, setPostType] = useState<PostEditorType>("article");
   const [attachments, setAttachments] = useState<FileWithPreview[]>([]);
   const [croppedPreviews, setCroppedPreviews] = useState<string[]>([]);
   const [content, setContent] = useState("");
@@ -57,10 +76,33 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
       alert("Выберите категорию поста");
       return;
     }
-    if (postType !== "text" && croppedPreviews.length === 0) {
+
+    if (postType === "photo" && croppedPreviews.length === 0) {
       alert("Добавьте хотя бы одно изображение");
       return;
     }
+
+    const trimmedContent = content.trim();
+
+    if (postType === "quote") {
+      const length = trimmedContent.length;
+      if (length < 50 || length > 320) {
+        alert("Цитата должна содержать от 50 до 320 символов");
+        return;
+      }
+    }
+
+    if (
+      (postType === "article" ||
+        postType === "video" ||
+        postType === "moment" ||
+        postType === "clip") &&
+      trimmedContent.length === 0
+    ) {
+      alert("Введите текст поста");
+      return;
+    }
+
     if (!userId) {
       alert("Пользователь не авторизован");
       return;
@@ -69,10 +111,10 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
     setIsSubmitting(true);
     try {
       const payload = {
-        type: postType,
+        type: mapPostType(postType),
         content,
         postCategoryId: category,
-        images: postType === "text" ? [] : croppedPreviews,
+        images: postType === "photo" ? croppedPreviews : [],
       };
 
       const response = await fetch("/api/posts", {
@@ -100,6 +142,7 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
       setAttachments([]);
       setCroppedPreviews([]);
       setCategory("");
+      setPostType("article");
       setStep(1);
     } catch (error) {
       alert("Ошибка при публикации: " + (error instanceof Error ? error.message : String(error)));
@@ -108,16 +151,19 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
     }
   };
 
-  function handleSelectType(type: PostType) {
+  function handleSelectType(type: PostEditorType) {
     setPostType(type);
-    if (type === "text") setStep(4);
-    else if (type === "photo") setStep(2);
-    else if (type === "video") setStep(4);
+    if (type === "photo") {
+      setStep(2);
+    } else {
+      setStep(4);
+    }
   }
 
   function handleCropNextStep() {
     setStep(4);
   }
+
   function handleCropPrev() {
     setStep(2);
   }
@@ -135,7 +181,12 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
     <div>
       {step === 1 && <StepTypeSelect selected={postType} setSelected={handleSelectType} />}
       {postType === "photo" && step === 2 && (
-        <StepUpload attachments={attachments} setAttachments={setAttachments} onNext={() => setStep(3)} onPrev={() => setStep(1)} />
+        <StepUpload
+          attachments={attachments}
+          setAttachments={setAttachments}
+          onNext={() => setStep(3)}
+          onPrev={() => setStep(1)}
+        />
       )}
       {postType === "photo" && step === 3 && (
         <StepCrop
