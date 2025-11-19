@@ -4,8 +4,9 @@ import SessionProvider from "./SessionProvider";
 import MobileNavigation from "@/components/navigation/MobileNavigation";
 import { PostCreationProvider } from "@/context/PostCreationContext";
 import PostEditorDialog from "@/components/posts/editor/PostEditorDialog";
-import DockMenu from '@/components/ui/DockMenu';
+import DockMenu from "@/components/ui/DockMenu";
 import { Toaster } from "sonner";
+import prisma from "@/lib/prisma";
 
 export default async function Layout({
   children,
@@ -20,18 +21,37 @@ export default async function Layout({
     redirect("/setup-profile");
   }
 
+  // Подтягиваем «профильного» пользователя из Prisma, чтобы взять avatarUrl / username
+  const dbUser = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: {
+      avatarUrl: true,
+      username: true,
+    },
+  });
+
+  const enrichedSession = {
+    ...session,
+    user: {
+      ...session.user,
+      avatarUrl: dbUser?.avatarUrl ?? null,
+      username: dbUser?.username ?? session.user.username,
+    },
+  };
+
   return (
-    <SessionProvider value={session}>
-      <PostCreationProvider session={session}>
+    <SessionProvider value={enrichedSession}>
+      <PostCreationProvider session={enrichedSession}>
         {/* Десктоп */}
         <div className="hidden sm:flex min-h-screen">
-          <main className="flex-1">{children}<DockMenu /></main>
+          <main className="flex-1">
+            {children}
+            <DockMenu />
+          </main>
         </div>
         {/* Мобильная версия */}
         <div className="sm:hidden">
-          <MobileNavigation>
-            {children}
-          </MobileNavigation>
+          <MobileNavigation>{children}</MobileNavigation>
         </div>
         {/* Глобальный диалог создания поста */}
         <PostEditorDialog />
