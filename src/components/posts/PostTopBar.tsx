@@ -15,6 +15,7 @@ import {
   ChartLine,
 } from "@/components/icons/lucide-animated";
 import { usePostNavigation } from "@/context/PostNavigationContext";
+import { usePostCreation } from "@/context/PostCreationContext";
 import kyInstance from "@/lib/ky";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { CommentsPage } from "@/lib/types";
@@ -35,8 +36,9 @@ export default function PostTopBar({ post }: PostTopBarProps) {
   const { user } = useSession();
   const router = useRouter();
   const { state, goToPrev, goToNext } = usePostNavigation();
+  const { openDialogWithPost } = usePostCreation();
 
-  // Реактивный счётчик комментариев из того же useInfiniteQuery, что использует <Comments />
+  // Комменты — реактивно через useInfiniteQuery
   const { data: commentsData } = useInfiniteQuery<CommentsPage>({
     queryKey: ["comments", post.id],
     queryFn: ({ pageParam }) =>
@@ -78,6 +80,14 @@ export default function PostTopBar({ post }: PostTopBarProps) {
     }
   };
 
+  const handleClose = () => {
+    if (state.originUrl) {
+      router.push(state.originUrl);
+    } else {
+      router.back();
+    }
+  };
+
   const handleFocusCommentInput = () => {
     if (typeof document === "undefined") return;
     const el = document.getElementById(
@@ -87,6 +97,20 @@ export default function PostTopBar({ post }: PostTopBarProps) {
       el.focus();
       el.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
+  };
+
+  const handleEditPost = () => {
+    const categoryNames =
+      post.categories?.map((pc: any) => pc.category.name) ?? [];
+
+    openDialogWithPost({
+      id: post.id,
+      type: post.type,
+      title: post.title ?? null,
+      content: post.content ?? "",
+      attachments: post.attachments ?? [],
+      categories: categoryNames,
+    });
   };
 
   return (
@@ -164,10 +188,18 @@ export default function PostTopBar({ post }: PostTopBarProps) {
 
       {/* Правый блок: Изменить и Закрыть */}
       <div className="flex h-full">
-        <button type="button" className={squareButton}>
+        <button
+          type="button"
+          className={squareButton}
+          onClick={handleEditPost}
+        >
           <SquarePen size={24} className={iconSize} />
         </button>
-        <button type="button" className={squareButton}>
+        <button
+          type="button"
+          className={squareButton}
+          onClick={handleClose}
+        >
           <X size={24} className={iconSize} />
         </button>
       </div>

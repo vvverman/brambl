@@ -49,6 +49,17 @@ export function getPostDataSelect(loggedInUserId: string) {
     type: true,
     user: { select: getUserDataSelect(loggedInUserId) },
     attachments: true,
+    // Категории поста через join-таблицу PostCategory -> Category
+    categories: {
+      select: {
+        category: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
+      },
+    },
     likes: {
       where: { userId: loggedInUserId },
       select: { userId: true },

@@ -3,15 +3,28 @@
 import { useState, useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { useRouter } from "next/navigation";
 import { usePostCreation } from "@/context/PostCreationContext";
 import StepTypeSelect from "./steps/StepTypeSelect";
 import StepUpload from "./steps/StepUpload";
 import StepCrop from "./steps/StepCrop";
 import StepCategory from "./steps/StepCategory";
 
-type PostEditorType = "quote" | "article" | "photo" | "video" | "moment" | "clip";
+type PostEditorType =
+  | "quote"
+  | "article"
+  | "photo"
+  | "video"
+  | "moment"
+  | "clip";
 
-type BackendPostType = "QUOTE" | "ARTICLE" | "PHOTO" | "VIDEO" | "MOMENT" | "CLIP";
+type BackendPostType =
+  | "QUOTE"
+  | "ARTICLE"
+  | "PHOTO"
+  | "VIDEO"
+  | "MOMENT"
+  | "CLIP";
 
 interface FileWithPreview {
   id: string;
@@ -41,9 +54,27 @@ function mapPostType(type: PostEditorType): BackendPostType {
   }
 }
 
+function mapBackendTypeToEditorType(type: BackendPostType): PostEditorType {
+  switch (type) {
+    case "QUOTE":
+      return "quote";
+    case "ARTICLE":
+      return "article";
+    case "PHOTO":
+      return "photo";
+    case "VIDEO":
+      return "video";
+    case "MOMENT":
+      return "moment";
+    case "CLIP":
+      return "clip";
+  }
+}
+
 export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
-  const { userId } = usePostCreation();
+  const { userId, initialPostData } = usePostCreation();
   const queryClient = useQueryClient();
+  const router = useRouter();
 
   const [step, setStep] = useState(1);
   const [postType, setPostType] = useState<PostEditorType>("article");
@@ -54,6 +85,41 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const isEditMode = Boolean(initialPostData?.id);
+
+  // Режим редактирования: заполняем все поля и перескакиваем мимо шага выбора типа
+  useEffect(() => {
+    if (!initialPostData) return;
+
+    const backendType = initialPostData.type as BackendPostType;
+    const editorType = mapBackendTypeToEditorType(backendType);
+
+    setPostType(editorType);
+    setTitle(initialPostData.title ?? "");
+    setContent(initialPostData.content ?? "");
+    setSelectedCategories(initialPostData.categories ?? []);
+
+    if (backendType === "PHOTO" && initialPostData.attachments?.length) {
+      const mapped: FileWithPreview[] = initialPostData.attachments
+        .filter((m) => m.type === "IMAGE")
+        .map((m) => ({
+          id: m.id,
+          file: null as unknown as File,
+          preview: m.url,
+          type: "image",
+        }));
+      setAttachments(mapped);
+    } else {
+      setAttachments([]);
+    }
+
+    if (backendType === "PHOTO") {
+      setStep(2);
+    } else {
+      setStep(4);
+    }
+  }, [initialPostData]);
 
   useEffect(() => {
     async function fetchCategories() {
@@ -133,8 +199,13 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
         images: postType === "photo" ? croppedPreviews : [],
       };
 
-      const response = await fetch("/api/posts", {
-        method: "POST",
+      const url = isEditMode
+        ? `/api/posts/${initialPostData!.id}`
+        : "/api/posts";
+      const method = isEditMode ? "PATCH" : "POST";
+
+      const response = await fetch(url, {
+        method,
         headers: {
           "Content-Type": "application/json",
         },
@@ -143,14 +214,20 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
 
       if (!response.ok) {
         const errorData = await response.json();
-        alert("Ошибка при публикации: " + (errorData.error ?? "Неизвестная ошибка"));
+        alert(
+          "Ошибка при публикации: " +
+            (errorData.error ?? "Неизвестная ошибка"),
+        );
         setIsSubmitting(false);
         return;
       }
 
-      queryClient.invalidateQueries(["post-feed", "user-posts", userId]);
+      await queryClient.invalidateQueries(["post-feed", "user-posts", userId]);
 
-      toast.success("Пост успешно опубликован");
+      toast.success(isEditMode ? "Пост обновлён" : "Пост успешно опубликован");
+
+      // Обновляем серверные компонентов страницы поста
+      router.refresh();
 
       if (onSuccess) onSuccess();
 
@@ -162,7 +239,10 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
       setPostType("article");
       setStep(1);
     } catch (error) {
-      alert("Ошибка при публикации: " + (error instanceof Error ? error.message : String(error)));
+      alert(
+        "Ошибка при публикации: " +
+          (error instanceof Error ? error.message : String(error)),
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -190,19 +270,28 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
   }
 
   function handleCategoryPrev() {
-    if (postType === "photo") setStep(3);
-    else setStep(1);
+    if (postType === "photo") {
+      setStep(3);
+    } else if (!isEditMode) {
+      setStep(1);
+    }
   }
 
   return (
     <div>
-      {step === 1 && <StepTypeSelect selected={postType} setSelected={handleSelectType} />}
+      {!isEditMode && step === 1 && (
+        <StepTypeSelect selected={postType} setSelected={handleSelectType} />
+      )}
       {postType === "photo" && step === 2 && (
         <StepUpload
           attachments={attachments}
           setAttachments={setAttachments}
           onNext={() => setStep(3)}
-          onPrev={() => setStep(1)}
+          onPrev={
+            isEditMode
+              ? () => setStep(2)
+              : () => setStep(1)
+          }
         />
       )}
       {postType === "photo" && step === 3 && (
