@@ -38,6 +38,10 @@ model User {
   image                 String?
   updatedAt             DateTime             @default(now()) @updatedAt
   accounts              Account[]
+
+  // любимые категории пользователя
+  favoriteCategories    UserFavoriteCategory[]
+
   @@map("users")
 }
 
@@ -246,7 +250,8 @@ model Category {
   id    String  @id @default(cuid())
   name  String  @unique
 
-  posts PostCategory[]
+  posts            PostCategory[]
+  favoriteForUsers UserFavoriteCategory[]
 
   @@map("categories")
 }
@@ -272,6 +277,20 @@ model PostView {
 
   @@unique([postId, userId])
   @@map("post_views")
+}
+
+// любимые категории пользователя ↔ категории постов
+model UserFavoriteCategory {
+  userId     String
+  categoryId String
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@id([userId, categoryId])
+  @@map("user_favorite_categories")
 }
 
 enum AspectRatio {
