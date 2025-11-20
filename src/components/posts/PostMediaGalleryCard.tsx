@@ -20,12 +20,11 @@ export default function PostMediaGalleryCard({
   const [maxAllowed, setMaxAllowed] = useState(680);
   if (attachments.length === 0) return null;
 
-  // Одиночное вложение — отдельная ветка
   if (attachments.length === 1) {
     return (
       <div
         className={cn(
-          "relative w-full rounded-2xl overflow-hidden border border-border group/card",
+          "group/card relative w-full overflow-hidden rounded-2xl border border-border",
           className,
         )}
       >
@@ -107,7 +106,7 @@ export default function PostMediaGalleryCard({
   return (
     <div
       className={cn(
-        "relative w-full rounded-2xl overflow-hidden border border-border group/card",
+        "group/card relative w-full overflow-hidden rounded-2xl border border-border",
         className,
       )}
       style={{ height: measured && maxHeight > 0 ? `${maxHeight}px` : "auto" }}
@@ -141,7 +140,7 @@ export default function PostMediaGalleryCard({
       <button
         type="button"
         onClick={scrollPrev}
-        className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/70 hover:bg-black rounded-full p-2 text-white z-10 transition-all opacity-0 group-hover/card:opacity-100"
+        className="absolute left-2 top-1/2 z-10 -translate-y-1/2 rounded-full bg-black/70 p-2 text-white opacity-0 transition-all group-hover/card:opacity-100 hover:bg-black"
         disabled={!emblaApi}
       >
         <ChevronLeft className="size-6" />
@@ -149,13 +148,13 @@ export default function PostMediaGalleryCard({
       <button
         type="button"
         onClick={scrollNext}
-        className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/70 hover:bg-black rounded-full p-2 text-white z-10 transition-all opacity-0 group-hover/card:opacity-100"
+        className="absolute right-2 top-1/2 z-10 -translate-y-1/2 rounded-full bg-black/70 p-2 text-white opacity-0 transition-all group-hover/card:opacity-100 hover:bg-black"
         disabled={!emblaApi}
       >
         <ChevronRight className="size-6" />
       </button>
 
-      <div className="absolute top-4 right-4 bg-black/70 text-white px-2 py-1 rounded text-sm z-10 transition-all opacity-0 group-hover/card:opacity-100">
+      <div className="absolute right-3 top-3 z-10 rounded bg-black/70 px-1.5 py-0.5 text-xs text-white">
         {selectedIndex + 1} / {attachments.length}
       </div>
     </div>
@@ -188,7 +187,6 @@ function PostCardMediaPreview({
 
   const showMeasured = isMultiple && measured && maxHeight > 0;
 
-  // Одиночная картинка: full-bleed без внутренних полей
   if (isSingle) {
     return (
       <div className="relative w-full overflow-hidden aspect-[3/4] md:aspect-[4/5]">
@@ -198,7 +196,7 @@ function PostCardMediaPreview({
               src={media.url}
               alt=""
               fill
-              className="absolute inset-0 object-cover z-0 scale-125 blur-3xl opacity-60"
+              className="absolute inset-0 z-0 scale-125 opacity-60 blur-3xl object-cover"
               sizes="100vw"
               priority={false}
             />
@@ -208,7 +206,7 @@ function PostCardMediaPreview({
               fill
               sizes="100vw"
               className="relative z-10 object-cover"
-              priority={true}
+              priority
             />
           </>
         )}
@@ -216,7 +214,7 @@ function PostCardMediaPreview({
           <video
             src={media.url}
             controls
-            className="absolute inset-0 w-full h-full object-cover"
+            className="absolute inset-0 h-full w-full object-cover"
           />
         )}
         {media.type !== "IMAGE" && media.type !== "VIDEO" && (
@@ -230,41 +228,41 @@ function PostCardMediaPreview({
 
   if (showMeasured) {
     return (
-      <div className="relative w-full h-full overflow-hidden">
+      <div className="relative h-full w-full overflow-hidden">
         {media.type === "IMAGE" && (
           <>
             <Image
               src={media.url}
               alt=""
               fill
-              className="absolute inset-0 object-cover z-0 scale-110 blur-2xl opacity-30"
+              className="absolute inset-0 z-0 scale-110 opacity-30 blur-2xl object-cover"
               sizes="(max-width: 768px) 100vw, 600px"
               priority={false}
             />
-            <div className="relative z-10 w-full h-full flex items-center justify-center">
+            <div className="relative z-10 flex h-full w-full items-center justify-center">
               <Image
                 src={media.url}
                 alt="Attachment"
                 width={0}
                 height={0}
                 sizes="(max-width: 768px) 100vw, 600px"
-                className="w-auto h-full max-w-full object-contain"
-                priority={true}
+                className="h-full max-w-full w-auto object-contain"
+                priority
               />
             </div>
           </>
         )}
         {media.type === "VIDEO" && (
-          <div className="relative w-full h-full flex items-center justify-center z-10">
+          <div className="relative z-10 flex h-full w-full items-center justify-center">
             <video
               src={media.url}
               controls
-              className="w-auto h-full max-w-full object-contain"
+              className="h-full max-w-full w-auto object-contain"
             />
           </div>
         )}
         {media.type !== "IMAGE" && media.type !== "VIDEO" && (
-          <div className="absolute inset-0 flex items-center justify-center bg-gray-200 text-destructive p-4 z-10">
+          <div className="absolute inset-0 z-10 flex items-center justify-center bg-gray-200 p-4 text-destructive">
             Unsupported media type
           </div>
         )}
@@ -280,7 +278,7 @@ function PostCardMediaPreview({
             src={media.url}
             alt=""
             fill
-            className="absolute inset-0 object-cover z-0 scale-200 blur-3xl opacity-70"
+            className="absolute inset-0 z-0 scale-200 opacity-70 blur-3xl object-cover"
             sizes="(max-width: 768px) 100vw, 600px"
             priority={false}
           />
@@ -291,19 +289,19 @@ function PostCardMediaPreview({
               width={0}
               height={0}
               sizes="(max-width: 768px) 100vw, 600px"
-              className="w-full h-auto object-contain"
-              priority={true}
+              className="h-auto w-full object-contain"
+              priority
               onLoad={handleLoad}
             />
           </div>
         </>
       )}
       {media.type === "VIDEO" && (
-        <div className="relative w-full z-10">
+        <div className="relative z-10 w-full">
           <video
             src={media.url}
             controls
-            className="w-full h-auto object-contain"
+            className="h-auto w-full object-contain"
             onLoadedMetadata={(e) => {
               const video = e.currentTarget as HTMLVideoElement;
               if (onImageLoad) {
@@ -316,7 +314,7 @@ function PostCardMediaPreview({
         </div>
       )}
       {media.type !== "IMAGE" && media.type !== "VIDEO" && (
-        <div className="absolute inset-0 flex items-center justify-center bg-gray-200 text-destructive p-4 z-10">
+        <div className="absolute inset-0 z-10 flex items-center justify-center bg-gray-200 p-4 text-destructive">
           Unsupported media type
         </div>
       )}

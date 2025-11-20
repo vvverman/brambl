@@ -59,6 +59,7 @@ export default function Comments({
   const rawType = (post as any).type as string | undefined;
   const isArticlePost = rawType === "ARTICLE";
   const isQuotePost = rawType === "QUOTE";
+  const isPhotoPost = rawType === "PHOTO";
 
   const loadingBlock =
     status === "pending" ? (
@@ -84,9 +85,9 @@ export default function Comments({
             <UserAvatar avatarUrl={post.user.avatarUrl} size={30} />
           </Link>
         </UserTooltip>
-        <div className="flex-1 text-xs min-w-0">
+        <div className="min-w-0 flex-1 text-xs">
           {isArticlePost && post.title ? (
-            <div className="font-semibold text-[13px] break-words line-clamp-2">
+            <div className="line-clamp-2 break-words text-[13px] font-semibold">
               {post.title}
             </div>
           ) : (
@@ -106,12 +107,12 @@ export default function Comments({
           )}
           {isArticlePost ? (
             <div
-              className="mt-1 text-muted-foreground break-words prose prose-sm max-w-none dark:prose-invert"
+              className="prose prose-sm mt-1 max-w-none break-words text-muted-foreground dark:prose-invert"
               dangerouslySetInnerHTML={{ __html: post.content }}
             />
           ) : (
             <p
-              className={`mt-1 text-muted-foreground break-words break-all ${
+              className={`mt-1 break-all break-words text-muted-foreground ${
                 isQuotePost ? "text-[13px]" : ""
               }`}
             >
@@ -131,8 +132,8 @@ export default function Comments({
             <UserAvatar avatarUrl={comment.user.avatarUrl} size={30} />
           </Link>
         </UserTooltip>
-        <div className="flex-1 min-w-0 text-[11px] leading-[15px]">
-          <p className="text-muted-foreground line-clamp-2 break-all">
+        <div className="min-w-0 flex-1 text-[11px] leading-[15px]">
+          <p className="line-clamp-2 break-all text-muted-foreground">
             <UserTooltip user={comment.user}>
               <Link
                 href={`/users/${comment.user.username}`}
@@ -148,7 +149,6 @@ export default function Comments({
     );
   };
 
-  // Лейзи‑лоадинг: догружаем следующую страницу, когда пользователь доскроллил до низа списка
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -200,13 +200,13 @@ export default function Comments({
                       {post.user.displayName}
                     </Link>
                   </UserTooltip>
-                  <span className="text-muted-foreground text-xs">
+                  <span className="text-xs text-muted-foreground">
                     {formatRelativeDate(post.createdAt)}
                   </span>
                 </div>
                 {isArticlePost ? (
                   <div
-                    className="mt-1 whitespace-pre-wrap break-words text-sm prose prose-sm max-w-none dark:prose-invert"
+                    className="prose prose-sm mt-1 max-w-none whitespace-pre-wrap break-words text-sm dark:prose-invert"
                     dangerouslySetInnerHTML={{ __html: post.content }}
                   />
                 ) : (
@@ -230,7 +230,6 @@ export default function Comments({
               ))}
             </>
           )}
-          {/* Сенсор для лейзи‑лоадинга — когда попадает в зону видимости, грузим следующую страницу */}
           <div ref={loadMoreRef} className="h-4" />
           {isFetchingNextPage && (
             <div className="flex justify-center py-2">
@@ -265,7 +264,7 @@ export default function Comments({
 
     const displayComment =
       lastComment ||
-      (!hasMedia && post.content
+      (post.content && (isPhotoPost || !hasMedia)
         ? {
             id: "post-root",
             content: post.content,

@@ -111,7 +111,6 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
 
   const isEditMode = Boolean(initialPostData?.id);
 
-  // Режим редактирования: заполняем все поля и перескакиваем мимо шага выбора типа
   useEffect(() => {
     if (!initialPostData) return;
 
@@ -183,6 +182,11 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
       .replace(/\s+/g, " ")
       .trim();
 
+    if (postType === "photo" && plainContent.length === 0) {
+      alert("Добавьте текст к фотопосту");
+      return;
+    }
+
     if (postType === "quote") {
       const length = plainContent.length;
       if (length < 50 || length > 320) {
@@ -222,11 +226,9 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
       let imageUrls: string[] = [];
 
       if (postType === "photo") {
-        // 1) если есть новые кропнутые файлы — загружаем их
         if (croppedFiles.length > 0) {
           imageUrls = await uploadCroppedImages(croppedFiles);
         } else {
-          // 2) редактирование без новых файлов: используем существующие URL
           imageUrls = attachments
             .filter((a) => a.type === "image" && a.preview)
             .map((a) => a.preview);

@@ -6,7 +6,6 @@ import { Dock, DockItem, DockIcon, DockLabel } from '@/components/ui/shadcn-io/d
 import {
   Home,
   Search,
-  Bookmark,
   MessageCircle,
   Plus,
   Sun,
@@ -168,19 +167,6 @@ export default function DockMenu() {
               {mounted ? (theme === "dark" ? "Светлая" : "Тёмная") : "Тема"}
             </DockLabel>
           </button>
-        </DockItem>
-
-        {/* Букмарк */}
-        <DockItem className="group aspect-square rounded-full flex items-center justify-center">
-          <Link href="/bookmarks" aria-label="Bookmarks" tabIndex={-1}>
-            <DockIcon>
-              <Bookmark
-                size={24}
-                className="h-6 w-6 transition-transform duration-150 group-hover:scale-[1.1667]"
-              />
-            </DockIcon>
-            <DockLabel>Bookmarks</DockLabel>
-          </Link>
         </DockItem>
       </Dock>
     </div>
