@@ -31,6 +31,11 @@ export default function Bookmarks() {
   });
 
   const posts = data?.pages.flatMap((page) => page.posts) || [];
+  const postIds = posts.map((post) => post.id);
+  const originUrl =
+    typeof window !== "undefined"
+      ? window.location.pathname + window.location.search
+      : null;
 
   if (status === "pending") {
     return <PostsLoadingSkeleton />;
@@ -58,7 +63,13 @@ export default function Bookmarks() {
     >
       <MasonryGrid>
         {posts.map((post) => (
-          <PostCard key={post.id} post={post} />
+          <PostCard
+            key={post.id}
+            post={post}
+            collectionKey="bookmarks"
+            postIds={postIds}
+            originUrl={originUrl}
+          />
         ))}
       </MasonryGrid>
       {isFetchingNextPage && <Loader2 className="mx-auto my-3 animate-spin" />}

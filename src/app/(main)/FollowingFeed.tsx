@@ -30,6 +30,11 @@ export default function FollowingFeed() {
   });
 
   const posts = data?.pages.flatMap((page) => page.posts) || [];
+  const postIds = posts.map((post) => post.id);
+  const originUrl =
+    typeof window !== "undefined"
+      ? window.location.pathname + window.location.search
+      : null;
 
   if (status === "pending") {
     return <PostsLoadingSkeleton />;
@@ -57,7 +62,13 @@ export default function FollowingFeed() {
       onBottomReached={() => hasNextPage && !isFetching && fetchNextPage()}
     >
       {posts.map((post) => (
-        <Post key={post.id} post={post} />
+        <Post
+          key={post.id}
+          post={post}
+          collectionKey="following"
+          postIds={postIds}
+          originUrl={originUrl}
+        />
       ))}
       {isFetchingNextPage && <Loader2 className="mx-auto my-3 animate-spin" />}
     </InfiniteScrollContainer>

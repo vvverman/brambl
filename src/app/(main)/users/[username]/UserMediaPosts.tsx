@@ -15,7 +15,10 @@ interface UserMediaPostsProps {
   loggedInUserId: string;
 }
 
-export default function UserMediaPosts({ userId, loggedInUserId }: UserMediaPostsProps) {
+export default function UserMediaPosts({
+  userId,
+  loggedInUserId,
+}: UserMediaPostsProps) {
   const {
     data,
     fetchNextPage,
@@ -38,12 +41,25 @@ export default function UserMediaPosts({ userId, loggedInUserId }: UserMediaPost
     getNextPageParam: (lastPage) => lastPage.nextCursor,
   });
 
-  const allPosts = data?.pages.flatMap((page) => page.posts).filter(Boolean) || [];
+  const allPosts =
+    data?.pages.flatMap((page) => page.posts).filter(Boolean) || [];
+
   const photoPosts = allPosts.filter((post) => {
-    const hasAttachments = !!(post.attachments && post.attachments.length > 0);
-    const type = normalizePostType((post as any).type as string | undefined, hasAttachments);
+    const hasAttachments = !!(
+      post.attachments && post.attachments.length > 0
+    );
+    const type = normalizePostType(
+      (post as any).type as string | undefined,
+      hasAttachments,
+    );
     return type === "PHOTO";
   });
+
+  const photoPostIds = photoPosts.map((post) => post.id);
+  const originUrl =
+    typeof window !== "undefined"
+      ? window.location.pathname + window.location.search
+      : null;
 
   if (status === "pending") {
     return <PostsLoadingSkeleton />;
@@ -71,10 +87,18 @@ export default function UserMediaPosts({ userId, loggedInUserId }: UserMediaPost
     >
       <UserMasonryGrid>
         {photoPosts.map((post) => (
-          <PostCard key={post.id} post={post} />
+          <PostCard
+            key={post.id}
+            post={post}
+            collectionKey={`user-media:${userId}`}
+            postIds={photoPostIds}
+            originUrl={originUrl}
+          />
         ))}
       </UserMasonryGrid>
-      {isFetchingNextPage && <Loader2 className="mx-auto my-3 animate-spin" />}
+      {isFetchingNextPage && (
+        <Loader2 className="mx-auto my-3 animate-spin" />
+      )}
     </InfiniteScrollContainer>
   );
 }

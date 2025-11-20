@@ -7,6 +7,7 @@ import PostEditorDialog from "@/components/posts/editor/PostEditorDialog";
 import DockMenu from "@/components/ui/DockMenu";
 import { Toaster } from "sonner";
 import prisma from "@/lib/prisma";
+import { PostNavigationProvider } from "@/context/PostNavigationContext";
 
 export default async function Layout({
   children,
@@ -42,20 +43,22 @@ export default async function Layout({
   return (
     <SessionProvider value={enrichedSession}>
       <PostCreationProvider session={enrichedSession}>
-        {/* Десктоп */}
-        <div className="hidden sm:flex min-h-screen">
-          <main className="flex-1">
-            {children}
-            <DockMenu />
-          </main>
-        </div>
-        {/* Мобильная версия */}
-        <div className="sm:hidden">
-          <MobileNavigation>{children}</MobileNavigation>
-        </div>
-        {/* Глобальный диалог создания поста */}
-        <PostEditorDialog />
-        <Toaster position="top-center" richColors />
+        <PostNavigationProvider>
+          {/* Десктоп */}
+          <div className="hidden sm:flex min-h-screen">
+            <main className="flex-1">
+              {children}
+              <DockMenu />
+            </main>
+          </div>
+          {/* Мобильная версия */}
+          <div className="sm:hidden">
+            <MobileNavigation>{children}</MobileNavigation>
+          </div>
+          {/* Глобальный диалог создания поста */}
+          <PostEditorDialog />
+          <Toaster position="top-center" richColors />
+        </PostNavigationProvider>
       </PostCreationProvider>
     </SessionProvider>
   );

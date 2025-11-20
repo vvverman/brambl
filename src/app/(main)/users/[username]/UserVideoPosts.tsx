@@ -15,7 +15,10 @@ interface UserVideoPostsProps {
   loggedInUserId: string;
 }
 
-export default function UserVideoPosts({ userId, loggedInUserId }: UserVideoPostsProps) {
+export default function UserVideoPosts({
+  userId,
+  loggedInUserId,
+}: UserVideoPostsProps) {
   const {
     data,
     fetchNextPage,
@@ -38,12 +41,25 @@ export default function UserVideoPosts({ userId, loggedInUserId }: UserVideoPost
     getNextPageParam: (lastPage) => lastPage.nextCursor,
   });
 
-  const allPosts = data?.pages.flatMap((page) => page.posts).filter(Boolean) || [];
+  const allPosts =
+    data?.pages.flatMap((page) => page.posts).filter(Boolean) || [];
+
   const videoPosts = allPosts.filter((post) => {
-    const hasAttachments = !!(post.attachments && post.attachments.length > 0);
-    const type = normalizePostType((post as any).type as string | undefined, hasAttachments);
+    const hasAttachments = !!(
+      post.attachments && post.attachments.length > 0
+    );
+    const type = normalizePostType(
+      (post as any).type as string | undefined,
+      hasAttachments,
+    );
     return type === "VIDEO" || type === "CLIP";
   });
+
+  const videoPostIds = videoPosts.map((post) => post.id);
+  const originUrl =
+    typeof window !== "undefined"
+      ? window.location.pathname + window.location.search
+      : null;
 
   if (status === "pending") {
     return <PostsLoadingSkeleton />;
@@ -71,10 +87,18 @@ export default function UserVideoPosts({ userId, loggedInUserId }: UserVideoPost
     >
       <UserMasonryGrid>
         {videoPosts.map((post) => (
-          <PostCard key={post.id} post={post} />
+          <PostCard
+            key={post.id}
+            post={post}
+            collectionKey={`user-video:${userId}`}
+            postIds={videoPostIds}
+            originUrl={originUrl}
+          />
         ))}
       </UserMasonryGrid>
-      {isFetchingNextPage && <Loader2 className="mx-auto my-3 animate-spin" />}
+      {isFetchingNextPage && (
+        <Loader2 className="mx-auto my-3 animate-spin" />
+      )}
     </InfiniteScrollContainer>
   );
 }

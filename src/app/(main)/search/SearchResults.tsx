@@ -37,6 +37,11 @@ export default function SearchResults({ query }: SearchResultsProps) {
   });
 
   const posts = data?.pages.flatMap((page) => page.posts) || [];
+  const postIds = posts.map((post) => post.id);
+  const originUrl =
+    typeof window !== "undefined"
+      ? window.location.pathname + window.location.search
+      : null;
 
   if (status === "pending") {
     return <PostsLoadingSkeleton />;
@@ -64,7 +69,13 @@ export default function SearchResults({ query }: SearchResultsProps) {
       onBottomReached={() => hasNextPage && !isFetching && fetchNextPage()}
     >
       {posts.map((post) => (
-        <Post key={post.id} post={post} />
+        <Post
+          key={post.id}
+          post={post}
+          collectionKey={`search:${query}`}
+          postIds={postIds}
+          originUrl={originUrl}
+        />
       ))}
       {isFetchingNextPage && <Loader2 className="mx-auto my-3 animate-spin" />}
     </InfiniteScrollContainer>

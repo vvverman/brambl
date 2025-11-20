@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useSession } from "@/app/(main)/SessionProvider";
 import { PostData } from "@/lib/types";
 import { cn, formatRelativeDate } from "@/lib/utils";
@@ -14,13 +15,37 @@ import FollowButton from "../FollowButton";
 import LikeButton from "./LikeButton";
 import PostMediaGallery from "./PostMediaGallery";
 import PostMoreButton from "./PostMoreButton";
+import { usePostNavigation } from "@/context/PostNavigationContext";
 
 interface PostProps {
   post: PostData;
+  collectionKey?: string;
+  postIds?: string[];
+  originUrl?: string | null;
 }
 
-export default function Post({ post }: PostProps) {
+export default function Post({
+  post,
+  collectionKey,
+  postIds,
+  originUrl,
+}: PostProps) {
   const { user } = useSession();
+  const router = useRouter();
+  const { openPostFromCollection } = usePostNavigation();
+
+  const handleOpenPost = () => {
+    if (collectionKey && postIds && postIds.length) {
+      openPostFromCollection({
+        collectionKey,
+        postIds,
+        postId: post.id,
+        originUrl: originUrl ?? null,
+      });
+    } else {
+      router.push(`/posts/${post.id}`);
+    }
+  };
 
   return (
     <article className="group/post bg-transparent p-5 border-b border-borderstroke">
@@ -51,6 +76,10 @@ export default function Post({ post }: PostProps) {
                   href={`/posts/${post.id}`}
                   className="text-muted-foreground hover:underline"
                   suppressHydrationWarning
+                  onClick={(e) => {
+                    e.preventDefault();
+                    handleOpenPost();
+                  }}
                 >
                   {formatRelativeDate(post.createdAt)}
                 </Link>
@@ -59,12 +88,18 @@ export default function Post({ post }: PostProps) {
               {/* Text Content */}
               <Linkify>
                 <div className="whitespace-pre-line break-words text-sm leading-snug">
-                  {post.content.length > 666 ? post.content.slice(0, 666) + "..." : post.content}
+                  {post.content.length > 666
+                    ? post.content.slice(0, 666) + "..."
+                    : post.content}
                 </div>
               </Linkify>
             </div>
             {post.user.id !== user.id && (
-              <FollowButton userId={post.user.id} isFollowedByUser={post.user.isFollowedByUser} className="-mt-0.5" />
+              <FollowButton
+                userId={post.user.id}
+                isFollowedByUser={post.user.isFollowedByUser}
+                className="-mt-0.5"
+              />
             )}
             {post.user.id === user.id && (
               <PostMoreButton
@@ -86,7 +121,9 @@ export default function Post({ post }: PostProps) {
                 postId={post.id}
                 initialState={{
                   likes: post._count.likes,
-                  isLikedByUser: post.likes.some((like) => like.userId === user.id),
+                  isLikedByUser: post.likes.some(
+                    (like) => like.userId === user.id,
+                  ),
                 }}
               />
               <div className="flex items-center gap-2">

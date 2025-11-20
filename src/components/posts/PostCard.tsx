@@ -15,13 +15,23 @@ import {
   ContextMenuItem,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
+import { usePostNavigation } from "@/context/PostNavigationContext";
 
 interface PostCardProps {
   post: PostData;
+  collectionKey?: string;
+  postIds?: string[];
+  originUrl?: string | null;
 }
 
-export default function PostCard({ post }: PostCardProps) {
+export default function PostCard({
+  post,
+  collectionKey,
+  postIds,
+  originUrl,
+}: PostCardProps) {
   const router = useRouter();
+  const { openPostFromCollection } = usePostNavigation();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
   const attachments = post.attachments || [];
@@ -43,7 +53,16 @@ export default function PostCard({ post }: PostCardProps) {
   const isTextPost = isQuote || isArticle;
 
   const handleClick = () => {
-    router.push(`/posts/${post.id}`);
+    if (collectionKey && postIds && postIds.length) {
+      openPostFromCollection({
+        collectionKey,
+        postIds,
+        postId: post.id,
+        originUrl: originUrl ?? null,
+      });
+    } else {
+      router.push(`/posts/${post.id}`);
+    }
   };
 
   return (

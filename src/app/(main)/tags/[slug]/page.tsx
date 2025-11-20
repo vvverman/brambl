@@ -50,19 +50,27 @@ export default async function Page({ params }: PageProps) {
   }
 
   const posts = await getPostsWithTag(slug, loggedInUser.id);
+  const postIds = posts.map((post) => post.id);
 
   return (
     <div className="space-y-4 p-4 max-w-2xl mx-auto">
-      <h1 className="text-2xl font-bold">#${slug}</h1>
+      <h1 className="text-2xl font-bold">#{slug}</h1>
       <Suspense fallback={<Loader2 className="animate-spin mx-auto block" />}>
         {posts.length > 0 ? (
           <div className="space-y-4">
             {posts.map((post) => (
-              <Post key={post.id} post={post} />
+              <Post
+                key={post.id}
+                post={post}
+                collectionKey={`tag:${slug}`}
+                postIds={postIds}
+              />
             ))}
           </div>
         ) : (
-          <p className="text-muted-foreground text-center py-8">No posts with this tag yet.</p>
+          <p className="text-muted-foreground text-center py-8">
+            No posts with this tag yet.
+          </p>
         )}
       </Suspense>
     </div>
