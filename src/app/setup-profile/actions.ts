@@ -2,6 +2,7 @@
 
 import { validateRequest } from "@/auth";
 import prisma from "@/lib/prisma";
+import { Prisma } from "@prisma/client";
 
 interface UpdateProfileInput {
   username: string;
@@ -22,7 +23,6 @@ export async function updateProfile(data: UpdateProfileInput) {
     return { error: "Username must be at least 3 characters" };
   }
 
-  // Проверка на латиницу и допустимые символы
   const usernameRegex = /^[a-zA-Z0-9_]+$/;
   if (!usernameRegex.test(username)) {
     return {
@@ -35,7 +35,6 @@ export async function updateProfile(data: UpdateProfileInput) {
     return { error: "Display name is required" };
   }
 
-  // Валидация любимых категорий: ровно 5 штук
   if (
     !Array.isArray(favoriteCategoryIds) ||
     favoriteCategoryIds.length !== 5
@@ -55,7 +54,6 @@ export async function updateProfile(data: UpdateProfileInput) {
     return { error: "You must select exactly 5 distinct categories" };
   }
 
-  // Проверяем, что все такие категории реально существуют
   const categories = await prisma.category.findMany({
     where: { id: { in: uniqueCategoryIds } },
     select: { id: true },
@@ -76,7 +74,6 @@ export async function updateProfile(data: UpdateProfileInput) {
 
   try {
     await prisma.$transaction(async (tx) => {
-      // Обновляем базовые данные пользователя
       await tx.user.update({
         where: { id: user.id },
         data: {
@@ -86,7 +83,6 @@ export async function updateProfile(data: UpdateProfileInput) {
         },
       });
 
-      // Полностью пересобираем список любимых категорий
       await tx.userFavoriteCategory.deleteMany({
         where: { userId: user.id },
       });
@@ -100,8 +96,20 @@ export async function updateProfile(data: UpdateProfileInput) {
     });
 
     return { success: true };
-  } catch (error) {
-    console.error(error);
-    return { error: "Failed to update profile" };
+  } catch (err) {
+    // Подробно логируем и возвращаем понятную причину в UI
+    console.error("updateProfile failed:", err);
+
+    let message = "Failed to update profile";
+    if (err instanceof Prisma.PrismaClientKnownRequestError) {
+      // например, уникальные ключи, внешние ключи и т.д.
+      message = `Prisma error ${err.code}${err.meta?.cause ? `: ${err.meta.cause}` : ""}`;
+    } else if (err instanceof Prisma.PrismaClientValidationError) {
+      message = "Prisma validation error: invalid data sent to database";
+    } else if (err instanceof Error) {
+      message = err.message;
+    }
+
+    return { error: message };
   }
 }
