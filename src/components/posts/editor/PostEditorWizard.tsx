@@ -94,7 +94,7 @@ async function uploadCroppedImages(files: File[]): Promise<string[]> {
 }
 
 export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
-  const { userId, initialPostData } = usePostCreation();
+  const { userId, initialPostData, initialPostType } = usePostCreation();
   const queryClient = useQueryClient();
   const router = useRouter();
 
@@ -111,6 +111,7 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
 
   const isEditMode = Boolean(initialPostData?.id);
 
+  // Предзаполнение при редактировании
   useEffect(() => {
     if (!initialPostData) return;
 
@@ -142,6 +143,22 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
       setStep(4);
     }
   }, [initialPostData]);
+
+  // Создание поста с уже выбранным типом (из док-меню)
+  useEffect(() => {
+    if (isEditMode) return;
+    if (!initialPostType) return;
+
+    const backendType = initialPostType as BackendPostType;
+    const editorType = mapBackendTypeToEditorType(backendType);
+    setPostType(editorType);
+
+    if (backendType === "PHOTO") {
+      setStep(2);
+    } else {
+      setStep(4);
+    }
+  }, [initialPostType, isEditMode]);
 
   useEffect(() => {
     async function fetchCategories() {

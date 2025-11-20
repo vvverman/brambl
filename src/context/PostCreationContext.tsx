@@ -12,10 +12,12 @@ interface Session {
   [key: string]: any;
 }
 
+type BackendPostType = "QUOTE" | "ARTICLE" | "PHOTO" | "VIDEO" | "MOMENT" | "CLIP";
+
 /** Данные поста, которыми можно предварительно заполнить мастер (режим «редактировать») */
 export interface InitialPostData {
   id: string;
-  type: string;         // "QUOTE" | "ARTICLE" | "PHOTO" | "VIDEO" | "MOMENT" | "CLIP"
+  type: BackendPostType;
   title: string | null;
   content: string;
   attachments: Media[]; // те же объекты, что приходят в post.attachments
@@ -25,6 +27,8 @@ export interface InitialPostData {
 interface PostCreationContextType {
   open: boolean;
   openDialog: () => void;
+  /** Открыть диалог сразу с выбранным типом поста (создание) */
+  openDialogForType: (type: BackendPostType) => void;
   /** Открыть диалог редактирования уже с данными конкретного поста */
   openDialogWithPost: (data: InitialPostData) => void;
   closeDialog: () => void;
@@ -32,6 +36,8 @@ interface PostCreationContextType {
   userId: string | null;
   /** Если не null — мастер открыт в режиме редактирования и эти данные нужно подставить в форму */
   initialPostData: InitialPostData | null;
+  /** Начальный тип поста для мастера (создание, не редактирование) */
+  initialPostType: BackendPostType | null;
 }
 
 interface PostCreationProviderProps {
@@ -50,22 +56,34 @@ export const PostCreationProvider: React.FC<PostCreationProviderProps> = ({
   const [open, setOpen] = useState(false);
   const [initialPostData, setInitialPostData] =
     useState<InitialPostData | null>(null);
+  const [initialPostType, setInitialPostType] =
+    useState<BackendPostType | null>(null);
 
   // Обычное создание поста — без предзаполненных данных
   const openDialog = () => {
     setInitialPostData(null);
+    setInitialPostType(null);
+    setOpen(true);
+  };
+
+  // Создание поста сразу с конкретным типом
+  const openDialogForType = (type: BackendPostType) => {
+    setInitialPostData(null);
+    setInitialPostType(type);
     setOpen(true);
   };
 
   // Режим редактирования: сохраняем данные поста и открываем визард
   const openDialogWithPost = (data: InitialPostData) => {
     setInitialPostData(data);
+    setInitialPostType(data.type);
     setOpen(true);
   };
 
   const closeDialog = () => {
     setOpen(false);
     setInitialPostData(null);
+    setInitialPostType(null);
   };
 
   const userId = session?.user?.id ?? null;
@@ -75,11 +93,13 @@ export const PostCreationProvider: React.FC<PostCreationProviderProps> = ({
       value={{
         open,
         openDialog,
+        openDialogForType,
         openDialogWithPost,
         closeDialog,
         session,
         userId,
         initialPostData,
+        initialPostType,
       }}
     >
       {children}
