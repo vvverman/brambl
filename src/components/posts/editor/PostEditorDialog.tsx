@@ -25,21 +25,21 @@ export default function PostEditorDialog() {
       }}
     >
       <div
-        className="w-full max-w-[640px] max-h-[80vh] rounded-2xl bg-[hsl(var(--background))] text-[hsl(var(--foreground))] border border-border shadow-xl flex flex-col overflow-hidden"
+        className="flex h-[80vh] w-full max-w-[640px] flex-col overflow-hidden rounded-2xl border border-border bg-[hsl(var(--background))] text-[hsl(var(--foreground))] shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex-shrink-0 relative px-6 pt-6 pb-2">
+        <div className="relative flex-shrink-0 px-6 pt-6 pb-2">
           <h2 className="m-0 text-xl font-semibold">Создать пост</h2>
           <button
             onClick={closeDialog}
-            className="absolute top-5 right-5 text-2xl leading-none text-[hsl(var(--foreground))] hover:text-muted-foreground"
+            className="absolute right-5 top-5 text-2xl leading-none text-[hsl(var(--foreground))] hover:text-muted-foreground"
             aria-label="Закрыть диалог"
             type="button"
           >
             &times;
           </button>
         </div>
-        <div className="px-6 pb-6 flex-1">
+        <div className="flex-1 overflow-y-auto px-6 pb-6">
           <PostEditorWizard onSuccess={closeDialog} />
         </div>
       </div>
