@@ -14,15 +14,23 @@ export default async function AccessMethodsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-black text-white">
-      <div className="mx-auto flex min-h-screen w-full max-w-5xl flex-col items-center justify-center px-4">
+    <div className="relative min-h-screen bg-black text-white overflow-hidden">
+      <Image
+        src="/images/access-methods/bg-access-method.png"
+        alt=""
+        fill
+        priority
+        className="pointer-events-none select-none object-cover object-bottom"
+      />
+
+      <div className="relative mx-auto flex min-h-screen w-full max-w-5xl flex-col items-center justify-center px-4">
         <div className="flex w-full flex-col items-start gap-10 sm:flex-row sm:justify-center sm:gap-16">
           {/* ЛЕВО: Метод №1 */}
           <div className="flex w-full max-w-sm flex-col">
             <p className="mb-4 text-sm font-semibold uppercase tracking-[0.3em] text-neutral-300">
               Метод №1
             </p>
-            <div className="flex w-full flex-col gap-4 rounded-2xl border border-neutral-800 bg-neutral-950 px-8 py-8 shadow-[0_0_40px_rgba(0,0,0,0.6)]">
+            <div className="flex w-full flex-col gap-4 rounded-2xl border border-neutral-800 bg-black/60 backdrop-blur-md px-8 py-8 shadow-[0_0_40px_rgba(0,0,0,0.6)]">
               <div className="relative h-24 w-full">
                 <Image
                   src="/images/access-methods/blat.svg"
@@ -46,7 +54,7 @@ export default async function AccessMethodsPage() {
               </Button>
             </div>
 
-            <p className="mt-3 text-sm text-muted-foreground">
+            <p className="mt-3 text-sm font-semibold text-white">
               Святое дело.
             </p>
           </div>
@@ -56,7 +64,7 @@ export default async function AccessMethodsPage() {
             <p className="mb-4 text-sm font-semibold uppercase tracking-[0.3em] text-neutral-300">
               Метод №2
             </p>
-            <div className="flex w-full flex-col gap-4 rounded-2xl border border-neutral-800 bg-neutral-950 px-8 py-8 shadow-[0_0_40px_rgba(0,0,0,0.6)]">
+            <div className="flex w-full flex-col gap-4 rounded-2xl border border-neutral-800 bg-black/60 backdrop-blur-md px-8 py-8 shadow-[0_0_40px_rgba(0,0,0,0.6)]">
               <div className="relative h-24 w-full">
                 <Image
                   src="/images/access-methods/visa.svg"
@@ -68,7 +76,7 @@ export default async function AccessMethodsPage() {
               </div>
 
               <Textarea
-                placeholder="Напишите, что Вы можете принести проекту"
+                placeholder="Оставьте ссылки, где Ваша личность и/или деятельность видны лучше всего"
                 rows={3}
                 className="h-24 resize-none"
               />
