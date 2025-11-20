@@ -15,9 +15,16 @@ import {
   ChartLine,
 } from "@/components/icons/lucide-animated";
 import { usePostNavigation } from "@/context/PostNavigationContext";
+import kyInstance from "@/lib/ky";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { CommentsPage } from "@/lib/types";
 
 const squareButton =
   "flex h-16 w-16 flex-shrink-0 items-center justify-center px-0 py-0 active:bg-[hsl(var(--foreground))]/10 focus-visible:outline-none";
+
+const metricButton =
+  "flex h-16 items-center px-4 py-0 text-sm font-normal text-muted-foreground";
+
 const iconSize = "size-6 text-[hsl(var(--foreground))]";
 
 interface PostTopBarProps {
@@ -28,6 +35,30 @@ export default function PostTopBar({ post }: PostTopBarProps) {
   const { user } = useSession();
   const router = useRouter();
   const { state, goToPrev, goToNext } = usePostNavigation();
+
+  // Реактивный счётчик комментариев из того же useInfiniteQuery, что использует <Comments />
+  const { data: commentsData } = useInfiniteQuery<CommentsPage>({
+    queryKey: ["comments", post.id],
+    queryFn: ({ pageParam }) =>
+      kyInstance
+        .get(
+          `/api/posts/${post.id}/comments`,
+          pageParam ? { searchParams: { cursor: pageParam } } : {},
+        )
+        .json<CommentsPage>(),
+    initialPageParam: null as string | null,
+    getNextPageParam: (lastPage) => lastPage.previousCursor,
+    staleTime: Infinity,
+  });
+
+  const commentsCount =
+    commentsData?.pages.reduce(
+      (acc, page) => acc + page.comments.length,
+      0,
+    ) ?? post._count?.comments ?? 0;
+
+  const forwardsCount = (post as any)?._count?.forwards ?? 0;
+  const viewsCount = post._count?.views ?? 0;
 
   const handlePrevPost = () => {
     if (state.postIds.length > 0 && state.currentIndex > 0) {
@@ -47,6 +78,17 @@ export default function PostTopBar({ post }: PostTopBarProps) {
     }
   };
 
+  const handleFocusCommentInput = () => {
+    if (typeof document === "undefined") return;
+    const el = document.getElementById(
+      `comment-input-${post.id}`,
+    ) as HTMLInputElement | HTMLTextAreaElement | null;
+    if (el) {
+      el.focus();
+      el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  };
+
   return (
     <div className="flex h-16 w-full items-center bg-[hsl(var(--background))] border-b border-border">
       {/* Левый блок: Предыдущий и Следующий пост */}
@@ -63,39 +105,57 @@ export default function PostTopBar({ post }: PostTopBarProps) {
       <div className="w-[100px] flex-shrink-0" />
 
       {/* Центральный блок: Лайк, Репост, Поделиться, Букмаркс, Комментарии, Просмотры */}
-      <div className="flex h-full">
+      <div className="flex h-full items-center gap-1">
         <LikeButton
           postId={post.id}
           initialState={{
             likes: post._count.likes,
             isLikedByUser: post.likes.some(
-              (like) => like.userId === user.id,
+              (like: any) => like.userId === user.id,
             ),
           }}
           iconClassName={iconSize}
-          className={squareButton}
+          className={metricButton}
         />
-        <button type="button" className={squareButton}>
+
+        <button type="button" className={metricButton}>
           <RefreshCcw size={24} className={iconSize} />
+          <span className="ml-1 text-sm font-normal text-muted-foreground tabular-nums">
+            {forwardsCount}
+          </span>
         </button>
-        <button type="button" className={squareButton}>
+
+        <button type="button" className={metricButton}>
           <SquareArrowUp size={24} className={iconSize} />
         </button>
+
         <BookmarkButton
           postId={post.id}
           initialState={{
             isBookmarkedByUser: post.bookmarks.some(
-              (b) => b.userId === user.id,
+              (b: any) => b.userId === user.id,
             ),
           }}
           iconClassName={iconSize}
-          className={squareButton}
+          className={metricButton}
         />
-        <button type="button" className={squareButton}>
+
+        <button
+          type="button"
+          className={metricButton}
+          onClick={handleFocusCommentInput}
+        >
           <MessageCircle size={24} className={iconSize} />
+          <span className="ml-1 text-sm font-normal text-muted-foreground tabular-nums">
+            {commentsCount}
+          </span>
         </button>
-        <button type="button" className={squareButton}>
+
+        <button type="button" className={metricButton}>
           <ChartLine size={24} className={iconSize} />
+          <span className="ml-1 text-sm font-normal text-muted-foreground tabular-nums">
+            {viewsCount}
+          </span>
         </button>
       </div>
 

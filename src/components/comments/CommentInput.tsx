@@ -39,6 +39,7 @@ export default function CommentInput({ post }: CommentInputProps) {
     <form className="flex w-full items-center gap-2" onSubmit={onSubmit}>
       <UserAvatar avatarUrl={user.avatarUrl} size={45} />
       <Input
+        id={`comment-input-${post.id}`}
         placeholder="Write a comment..."
         value={input}
         onChange={(e) => setInput(e.target.value)}

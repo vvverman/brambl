@@ -6,7 +6,7 @@ import { formatRelativeDate } from "@/lib/utils";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import Link from "next/link";
-import { Button } from "../ui/button";
+import { useEffect, useRef } from "react";
 import UserAvatar from "../UserAvatar";
 import UserTooltip from "../UserTooltip";
 import Comment from "./Comment";
@@ -30,20 +30,25 @@ export default function Comments({
   compact,
   compactVariant = "default",
 }: CommentsProps) {
-  const { data, fetchNextPage, hasNextPage, isFetching, status } =
-    useInfiniteQuery({
-      queryKey: ["comments", post.id],
-      queryFn: ({ pageParam }) =>
-        kyInstance
-          .get(
-            `/api/posts/${post.id}/comments`,
-            pageParam ? { searchParams: { cursor: pageParam } } : {},
-          )
-          .json<CommentsPage>(),
-      initialPageParam: null as string | null,
-      getNextPageParam: (lastPage) => lastPage.previousCursor,
-      select: (data) => data,
-    });
+  const {
+    data,
+    status,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteQuery({
+    queryKey: ["comments", post.id],
+    queryFn: ({ pageParam }) =>
+      kyInstance
+        .get(
+          `/api/posts/${post.id}/comments`,
+          pageParam ? { searchParams: { cursor: pageParam } } : {},
+        )
+        .json<CommentsPage>(),
+    initialPageParam: null as string | null,
+    getNextPageParam: (lastPage) => lastPage.previousCursor,
+    staleTime: Infinity,
+  });
 
   const comments = data?.pages.flatMap((page) => page.comments) ?? [];
   const lastComment = comments[0];
@@ -143,6 +148,35 @@ export default function Comments({
     );
   };
 
+  // Лейзи‑лоадинг: догружаем следующую страницу, когда пользователь доскроллил до низа списка
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!hasNextPage) return;
+    const target = loadMoreRef.current;
+    if (!target) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry.isIntersecting && hasNextPage && !isFetchingNextPage) {
+          fetchNextPage();
+        }
+      },
+      {
+        root: null,
+        rootMargin: "200px 0px 0px 0px",
+        threshold: 0.1,
+      },
+    );
+
+    observer.observe(target);
+
+    return () => {
+      observer.disconnect();
+    };
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+
   if (fullView) {
     return (
       <div className="space-y-3">
@@ -196,21 +230,14 @@ export default function Comments({
               ))}
             </>
           )}
-        </div>
-        {hasNextPage && (
-          <Button
-            variant="link"
-            className="mx-auto block"
-            onClick={() => fetchNextPage()}
-            disabled={isFetching}
-          >
-            {isFetching ? (
+          {/* Сенсор для лейзи‑лоадинга — когда попадает в зону видимости, грузим следующую страницу */}
+          <div ref={loadMoreRef} className="h-4" />
+          {isFetchingNextPage && (
+            <div className="flex justify-center py-2">
               <Loader2 className="animate-spin" />
-            ) : (
-              "Load previous comments"
-            )}
-          </Button>
-        )}
+            </div>
+          )}
+        </div>
       </div>
     );
   }

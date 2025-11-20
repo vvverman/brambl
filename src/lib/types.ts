@@ -58,7 +58,7 @@ export function getPostDataSelect(loggedInUserId: string) {
       select: { userId: true },
     },
     _count: {
-      select: { likes: true, comments: true },
+      select: { likes: true, comments: true, views: true },
     },
   } satisfies Prisma.PostSelect;
 }
