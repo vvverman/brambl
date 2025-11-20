@@ -9,6 +9,7 @@ import Comments from "../comments/Comments";
 import PostMediaGalleryCard from "./PostMediaGalleryCard";
 import { usePostNavigation } from "@/context/PostNavigationContext";
 import PostContextMenu from "./PostContextMenu";
+import PostCardLastComment from "./PostCardLastComment";
 
 interface PostCardProps {
   post: PostData;
@@ -76,13 +77,7 @@ export default function PostCard({
 
           {isMediaPost && (
             <div className="w-full px-3 py-2">
-              <Comments
-                post={post}
-                fullView={false}
-                showPostAsFirstItem={false}
-                compact
-                compactVariant="default"
-              />
+              <PostCardLastComment post={post} />
             </div>
           )}
 
@@ -105,33 +100,9 @@ export default function PostCard({
                 )}
               </div>
 
-              <div className="w-full px-3 pt-2 pb-1">
-                <Comments
-                  post={post}
-                  fullView={false}
-                  showPostAsFirstItem={false}
-                  compact
-                  compactVariant="text-last"
-                />
+              <div className="w-full px-3 pt-2 pb-3">
+                <PostCardLastComment post={post} />
               </div>
-
-              {post._count.comments > 1 && (
-                <div className="w-full px-3 pb-3">
-                  <div className="flex gap-2 text-[11px]">
-                    <div className="w-[30px]" />
-                    <Link
-                      href={`/posts/${post.id}`}
-                      className="inline-flex items-center gap-2 font-bold text-[hsl(var(--accent))]"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <span>ещё</span>
-                      <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[hsl(var(--accent))] text-[10px] leading-none text-white">
-                        {post._count.comments}
-                      </span>
-                    </Link>
-                  </div>
-                </div>
-              )}
             </>
           )}
 

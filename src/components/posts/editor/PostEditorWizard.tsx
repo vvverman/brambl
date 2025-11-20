@@ -111,7 +111,6 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
 
   const isEditMode = Boolean(initialPostData?.id);
 
-  // Предзаполнение при редактировании
   useEffect(() => {
     if (!initialPostData) return;
 
@@ -144,7 +143,6 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
     }
   }, [initialPostData]);
 
-  // Создание поста с уже выбранным типом (из док-меню)
   useEffect(() => {
     if (isEditMode) return;
     if (!initialPostType) return;
@@ -198,39 +196,50 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
       .replace(/<[^>]*>/g, "")
       .replace(/\s+/g, " ")
       .trim();
+    const length = plainContent.length;
 
-    if (postType === "photo" && plainContent.length === 0) {
-      alert("Добавьте текст к фотопосту");
-      return;
-    }
-
-    if (postType === "quote") {
-      const length = plainContent.length;
-      if (length < 50 || length > 320) {
-        alert("Цитата должна содержать от 50 до 320 символов");
+    // Фото: 50–1000 символов
+    if (postType === "photo") {
+      if (length < 50 || length > 1000) {
+        alert("Текст фотопоста должен содержать от 50 до 1000 символов");
         return;
       }
     }
 
+    // Цитата: 50–200 символов
+    if (postType === "quote") {
+      if (length < 50 || length > 200) {
+        alert("Цитата должна содержать от 50 до 200 символов");
+        return;
+      }
+    }
+
+    // Статья: минимум 300 символов
     if (postType === "article") {
       if (!title.trim()) {
         alert("Введите заголовок статьи");
         return;
       }
-      if (plainContent.length < 320) {
-        alert("Статья должна содержать минимум 320 символов текста");
+      if (length < 300) {
+        alert("Статья должна содержать минимум 300 символов текста");
         return;
       }
     }
 
-    if (
-      (postType === "video" ||
-        postType === "moment" ||
-        postType === "clip") &&
-      plainContent.length === 0
-    ) {
-      alert("Введите текст поста");
-      return;
+    // Видео: 50–500 символов
+    if (postType === "video") {
+      if (length < 50 || length > 500) {
+        alert("Текст видеопоста должен содержать от 50 до 500 символов");
+        return;
+      }
+    }
+
+    // Момент и клип: 50–200 символов
+    if (postType === "moment" || postType === "clip") {
+      if (length < 50 || length > 200) {
+        alert("Текст должен содержать от 50 до 200 символов");
+        return;
+      }
     }
 
     if (!userId) {

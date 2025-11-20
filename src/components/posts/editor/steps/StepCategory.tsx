@@ -34,6 +34,21 @@ interface StepCategoryProps {
   categories: string[];
 }
 
+const LIMITS: Record<
+  PostEditorType,
+  {
+    min: number;
+    max?: number;
+  }
+> = {
+  quote: { min: 50, max: 200 },
+  article: { min: 300 }, // без верхнего лимита
+  photo: { min: 50, max: 1000 },
+  video: { min: 50, max: 500 },
+  moment: { min: 50, max: 200 },
+  clip: { min: 50, max: 200 },
+};
+
 export default function StepCategory({
   postType,
   title,
@@ -47,8 +62,7 @@ export default function StepCategory({
   setTextValue,
   categories,
 }: StepCategoryProps) {
-  const charLimit = 1000;
-  const minArticleLength = 320;
+  const { min: minLength, max: maxLength } = LIMITS[postType];
   const titleLimit = 120;
   const isArticle = postType === "article";
 
@@ -75,6 +89,18 @@ export default function StepCategory({
   const length = isArticle ? articleLength : textValue.length;
   const maxCategories = 3;
 
+  const isTooShort = length > 0 && length < minLength;
+  const isTooLong = typeof maxLength === "number" && length > maxLength;
+  const isLengthValid =
+    length >= minLength && (!maxLength || length <= maxLength);
+
+  const isTitleValid = !isArticle || title.trim().length > 0;
+  const canSubmit =
+    !isSubmitting &&
+    selectedCategories.length > 0 &&
+    isLengthValid &&
+    isTitleValid;
+
   const toggleCategory = (value: string) => {
     if (selectedCategories.includes(value)) {
       setSelectedCategories(selectedCategories.filter((v) => v !== value));
@@ -90,14 +116,31 @@ export default function StepCategory({
 
   const canSelectMore = selectedCategories.length < maxCategories;
 
-  const isArticleLengthOk = !isArticle || length >= minArticleLength;
-  const isArticleValid =
-    !isArticle || (isArticleLengthOk && title.trim().length > 0);
+  // Текст счётчика в стиле комментариев
+  let counterText: string;
+  if (length === 0) {
+    if (maxLength) {
+      counterText = `от ${minLength} до ${maxLength} символов`;
+    } else {
+      counterText = `минимум ${minLength} символов`;
+    }
+  } else if (isTooShort) {
+    counterText = `${length}/${minLength}`;
+  } else {
+    const denom = maxLength ?? minLength;
+    counterText = `${length}/${denom}`;
+  }
 
   const counterClass = cn(
-    "text-sm",
-    isArticle && !isArticleLengthOk ? "text-red-500" : "text-muted-foreground",
+    "mt-1 text-[11px] text-muted-foreground",
+    length === 0
+      ? "opacity-70"
+      : isLengthValid && !isTooLong
+        ? "text-emerald-500"
+        : "text-destructive",
   );
+
+  const textareaMaxLength = !isArticle && maxLength ? maxLength : undefined;
 
   return (
     <div className="flex flex-col gap-4">
@@ -151,16 +194,11 @@ export default function StepCategory({
           value={textValue}
           onChange={(e) => setTextValue(e.target.value)}
           rows={5}
-          maxLength={charLimit}
+          maxLength={textareaMaxLength}
         />
       )}
 
-      <div className={counterClass}>
-        {length} / {charLimit} символов
-        {isArticle && (
-          <> &nbsp;· минимум {minArticleLength} символов текста</>
-        )}
-      </div>
+      <div className={counterClass}>{counterText}</div>
 
       <div className="flex flex-col gap-1">
         <Popover open={open} onOpenChange={setOpen}>
@@ -217,7 +255,7 @@ export default function StepCategory({
                         <Check
                           className={cn(
                             "mr-2 h-4 w-4",
-                            isSelected ? "opacity-100" : "opacity-0"
+                            isSelected ? "opacity-100" : "opacity-0",
                           )}
                         />
                         {cat}
@@ -238,15 +276,7 @@ export default function StepCategory({
         <Button onClick={onPrev} disabled={isSubmitting} variant="outline">
           Назад
         </Button>
-        <Button
-          onClick={onNext}
-          disabled={
-            isSubmitting ||
-            selectedCategories.length === 0 ||
-            length === 0 ||
-            !isArticleValid
-          }
-        >
+        <Button onClick={onNext} disabled={!canSubmit}>
           Опубликовать
         </Button>
       </div>

@@ -32,6 +32,10 @@
         --accent: 223 69% 45%;
         --accent-foreground: 0 0% 100%;
 
+        /* цвет ссылок (light): тот же синий, что и акцент */
+        --link: 223 69% 45%;
+        --link-foreground: 0 0% 100%;
+
         --destructive: 0 84.2% 60.2%;
         --destructive-foreground: 0 0% 98%;
 
@@ -84,8 +88,13 @@
         --muted: 240 3.7% 15.9%;
         --muted-foreground: 240 5% 64.9%;
 
+        /* акцент в тёмной теме остаётся тёмным под фоновые элементы */
         --accent: 240 3.7% 15.9%;
         --accent-foreground: 0 0% 98%;
+
+        /* ссылки (dark): #3167FE ≈ hsl(224, 99%, 59%) */
+        --link: 224 99% 59%;
+        --link-foreground: 0 0% 100%;
 
         --destructive: 0 62.8% 30.6%;
         --destructive-foreground: 0 0% 98%;

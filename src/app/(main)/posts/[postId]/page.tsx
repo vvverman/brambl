@@ -70,41 +70,46 @@ export default async function Page({ params }: PageProps) {
   });
 
   const similarPosts: any[] = [];
+  const isQuote = post.type === "QUOTE";
 
   return (
     <div className="fixed inset-0 w-full h-full bg-[hsl(var(--background))] flex flex-col">
-      {/* Верхнее меню с интерактивными кнопками на lucide-animated + shadcn */}
+      {/* Верхнее меню с интерактивными кнопками */}
       <PostTopBar post={post} />
 
       {/* Контент под меню */}
       <div className="flex flex-1 w-full h-full">
-        {/* Слева: галерея + блок автора + masonry */}
+        {/* Слева: для всех постов кроме цитат — галерея + блок автора + masonry.
+            Для цитат оставляем только masonry, который занимает всю колонку. */}
         <div className="flex flex-col w-[70%] h-full min-w-0">
-          <div
-            className="flex-shrink-0 bg-[hsl(var(--background))] overflow-hidden"
-            style={{ height: "70%", margin: 0, padding: 0 }}
-          >
-            {!!post.attachments.length ? (
-              <PostMediaGallery
-                attachments={post.attachments}
-                className="h-full w-full"
-              />
-            ) : (
-              <div className="flex items-center justify-center h-full text-muted-foreground">
-                No media
+          {!isQuote && (
+            <div
+              className="flex-shrink-0 bg-[hsl(var(--background))] overflow-hidden"
+              style={{ height: "70%", margin: 0, padding: 0 }}
+            >
+              {!!post.attachments.length ? (
+                <PostMediaGallery
+                  attachments={post.attachments}
+                  className="h-full w-full"
+                />
+              ) : (
+                <div className="flex items-center justify-center h-full text-muted-foreground">
+                  No media
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="w-full bg-[hsl(var(--card))] flex flex-col px-4 flex-1 min-h-0">
+            {!isQuote && (
+              <div className="flex items-center gap-2 text-xs text-muted-foreground font-light leading-tight py-2">
+                <span>{formatRelativeDate(post.createdAt)}</span>
+                <span>·</span>
+                <span>{post.user.displayName}</span>
+                <span>·</span>
+                <span>@{post.user.username}</span>
               </div>
             )}
-          </div>
-          {/* Новый блок с датой и автором */}
-          <div className="w-full bg-[hsl(var(--card))] flex flex-col px-4">
-            <div className="flex items-center gap-2 text-xs text-muted-foreground font-light leading-tight py-2">
-              <span>{formatRelativeDate(post.createdAt)}</span>
-              <span>·</span>
-              <span>{post.user.displayName}</span>
-              <span>·</span>
-              <span>@{post.user.username}</span>
-            </div>
-            {/* MasonryGrid */}
             <MasonryGrid>
               {similarPosts.length === 0 ? (
                 <p className="text-muted-foreground">
@@ -116,7 +121,6 @@ export default async function Page({ params }: PageProps) {
                     key={p.id}
                     className="rounded overflow-hidden border border-border"
                   >
-                    {/* Здесь ваш рендеринг внутри masonry */}
                     <p>{p.title}</p>
                   </div>
                 ))
@@ -127,7 +131,7 @@ export default async function Page({ params }: PageProps) {
 
         {/* Справа: комментарии */}
         <div className="relative flex flex-col w-[30%] h-[calc(100vh-4rem)] min-h-0 bg-[hsl(var(--background))] border-l border-border overflow-hidden">
-          {/* Закреплённый сверху первый блок с постом, фон светлее и на всю ширину колонки */}
+          {/* Закреплённый сверху первый блок с постом */}
           {post.content && (
             <div className="sticky top-0 z-10 border-b border-border bg-[hsl(var(--card))] px-4 pt-4 pb-3">
               <div className="flex items-start gap-3">
@@ -159,7 +163,7 @@ export default async function Page({ params }: PageProps) {
           )}
 
           {/* Скроллируемая полоса с комментариями */}
-          <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-3 pb-2">
+          <div className="flex-1 min_h-0 overflow-y-auto px-4 pt-3 pb-2">
             <Suspense fallback={<Loader2 className="animate-spin" />}>
               <Comments
                 post={post}
