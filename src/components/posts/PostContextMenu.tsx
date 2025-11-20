@@ -18,7 +18,10 @@ interface PostContextMenuProps {
   children: ReactNode;
 }
 
-export default function PostContextMenu({ post, children }: PostContextMenuProps) {
+export default function PostContextMenu({
+  post,
+  children,
+}: PostContextMenuProps) {
   const { openDialogWithPost } = usePostCreation();
   const { toast } = useToast();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -39,6 +42,25 @@ export default function PostContextMenu({ post, children }: PostContextMenuProps
         toast({
           variant: "destructive",
           description: "Не удалось обновить лайк. Попробуйте позже.",
+        });
+      }
+    })();
+  };
+
+  const handleBookmarkFromMenu = (e: MouseEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    (async () => {
+      try {
+        await kyInstance.post(`/api/posts/${post.id}/bookmarks`);
+        toast({
+          description: "Пост добавлен в закладки",
+        });
+      } catch (error) {
+        console.error(error);
+        toast({
+          variant: "destructive",
+          description: "Не удалось добавить в закладки. Попробуйте позже.",
         });
       }
     })();
@@ -125,6 +147,22 @@ export default function PostContextMenu({ post, children }: PostContextMenuProps
             onClick={handleLikeFromMenu}
           >
             Лайкнуть
+          </ContextMenuItem>
+
+          <ContextMenuItem
+            inset
+            className="
+              px-3 py-1.5
+              text-sm
+              leading-none
+              rounded-md
+              cursor-pointer
+              focus:bg-accent focus:text-accent-foreground
+              mt-1
+            "
+            onClick={handleBookmarkFromMenu}
+          >
+            В избранное
           </ContextMenuItem>
 
           <ContextMenuItem

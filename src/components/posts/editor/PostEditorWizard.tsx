@@ -28,7 +28,7 @@ type BackendPostType =
 
 interface FileWithPreview {
   id: string;
-  file: File;
+  file: File | null;
   preview: string;
   type: "image" | "video";
 }
@@ -71,6 +71,28 @@ function mapBackendTypeToEditorType(type: BackendPostType): PostEditorType {
   }
 }
 
+async function uploadCroppedImages(files: File[]): Promise<string[]> {
+  if (files.length === 0) return [];
+
+  const formData = new FormData();
+  files.forEach((file) => {
+    formData.append("files", file);
+  });
+
+  const res = await fetch("/api/uploads/images", {
+    method: "POST",
+    body: formData,
+  });
+
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.error || "Не удалось загрузить изображения");
+  }
+
+  const data = (await res.json()) as { urls?: string[] };
+  return data.urls ?? [];
+}
+
 export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
   const { userId, initialPostData } = usePostCreation();
   const queryClient = useQueryClient();
@@ -80,6 +102,7 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
   const [postType, setPostType] = useState<PostEditorType>("article");
   const [attachments, setAttachments] = useState<FileWithPreview[]>([]);
   const [croppedPreviews, setCroppedPreviews] = useState<string[]>([]);
+  const [croppedFiles, setCroppedFiles] = useState<File[]>([]);
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
@@ -105,7 +128,7 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
         .filter((m) => m.type === "IMAGE")
         .map((m) => ({
           id: m.id,
-          file: null as unknown as File,
+          file: null,
           preview: m.url,
           type: "image",
         }));
@@ -144,7 +167,12 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
       return;
     }
 
-    if (postType === "photo" && croppedPreviews.length === 0) {
+    const hasAnyPhoto =
+      postType === "photo" &&
+      (croppedFiles.length > 0 ||
+        attachments.some((a) => a.type === "image"));
+
+    if (postType === "photo" && !hasAnyPhoto) {
       alert("Добавьте хотя бы одно изображение");
       return;
     }
@@ -191,12 +219,32 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
 
     setIsSubmitting(true);
     try {
+      let imageUrls: string[] = [];
+
+      if (postType === "photo") {
+        // 1) если есть новые кропнутые файлы — загружаем их
+        if (croppedFiles.length > 0) {
+          imageUrls = await uploadCroppedImages(croppedFiles);
+        } else {
+          // 2) редактирование без новых файлов: используем существующие URL
+          imageUrls = attachments
+            .filter((a) => a.type === "image" && a.preview)
+            .map((a) => a.preview);
+        }
+
+        if (imageUrls.length === 0) {
+          alert("Не удалось получить изображения для поста");
+          setIsSubmitting(false);
+          return;
+        }
+      }
+
       const payload = {
         type: mapPostType(postType),
         title: title.trim() || null,
         content,
         postCategoryIds: selectedCategories,
-        images: postType === "photo" ? croppedPreviews : [],
+        images: postType === "photo" ? imageUrls : [],
       };
 
       const url = isEditMode
@@ -213,7 +261,7 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
+        const errorData = await response.json().catch(() => ({}));
         alert(
           "Ошибка при публикации: " +
             (errorData.error ?? "Неизвестная ошибка"),
@@ -226,7 +274,6 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
 
       toast.success(isEditMode ? "Пост обновлён" : "Пост успешно опубликован");
 
-      // Обновляем серверные компонентов страницы поста
       router.refresh();
 
       if (onSuccess) onSuccess();
@@ -235,6 +282,7 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
       setContent("");
       setAttachments([]);
       setCroppedPreviews([]);
+      setCroppedFiles([]);
       setSelectedCategories([]);
       setPostType("article");
       setStep(1);
@@ -287,18 +335,16 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
           attachments={attachments}
           setAttachments={setAttachments}
           onNext={() => setStep(3)}
-          onPrev={
-            isEditMode
-              ? () => setStep(2)
-              : () => setStep(1)
-          }
+          onPrev={isEditMode ? () => setStep(2) : () => setStep(1)}
         />
       )}
       {postType === "photo" && step === 3 && (
         <StepCrop
-          attachments={attachments}
+          attachments={attachments as any}
           croppedPreviews={croppedPreviews}
           setCroppedPreviews={setCroppedPreviews}
+          setCroppedFiles={setCroppedFiles}
+          onComplete={undefined}
           onNextStep={handleCropNextStep}
           onPrev={handleCropPrev}
         />

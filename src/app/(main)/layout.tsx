@@ -8,6 +8,7 @@ import DockMenu from "@/components/ui/DockMenu";
 import { Toaster } from "sonner";
 import prisma from "@/lib/prisma";
 import { PostNavigationProvider } from "@/context/PostNavigationContext";
+import { MainTopNav } from "@/components/navigation/MainTopNav";
 
 export default async function Layout({
   children,
@@ -22,7 +23,6 @@ export default async function Layout({
     redirect("/setup-profile");
   }
 
-  // Подтягиваем «профильного» пользователя из Prisma, чтобы взять avatarUrl / username
   const dbUser = await prisma.user.findUnique({
     where: { id: session.user.id },
     select: {
@@ -30,6 +30,30 @@ export default async function Layout({
       username: true,
     },
   });
+
+  const favoriteCategoriesRaw = await prisma.userFavoriteCategory.findMany({
+    where: { userId: session.user.id },
+    include: { category: true },
+    orderBy: { createdAt: "asc" },
+  });
+
+  const favoriteCategories = favoriteCategoriesRaw.map((item) => ({
+    id: item.categoryId,
+    name: item.category.name,
+  }));
+
+  const favoriteCategoryIds = new Set(favoriteCategories.map((c) => c.id));
+
+  const allCategoriesRaw = await prisma.category.findMany({
+    orderBy: { name: "asc" },
+  });
+
+  const otherCategories = allCategoriesRaw
+    .filter((category) => !favoriteCategoryIds.has(category.id))
+    .map((category) => ({
+      id: category.id,
+      name: category.name,
+    }));
 
   const enrichedSession = {
     ...session,
@@ -45,11 +69,17 @@ export default async function Layout({
       <PostCreationProvider session={enrichedSession}>
         <PostNavigationProvider>
           {/* Десктоп */}
-          <div className="hidden sm:flex min-h-screen">
-            <main className="flex-1">
-              {children}
-              <DockMenu />
-            </main>
+          <div className="hidden min-h-screen sm:flex">
+            <div className="flex min-h-screen flex-1 flex-col">
+              <MainTopNav
+                favoriteCategories={favoriteCategories}
+                otherCategories={otherCategories}
+              />
+              <main className="flex-1 pt-4">
+                {children}
+                <DockMenu />
+              </main>
+            </div>
           </div>
           {/* Мобильная версия */}
           <div className="sm:hidden">

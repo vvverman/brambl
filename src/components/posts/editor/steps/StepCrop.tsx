@@ -11,6 +11,7 @@ interface StepCropProps {
   attachments: FileWithPreview[];
   croppedPreviews: string[];
   setCroppedPreviews: (previews: string[]) => void;
+  setCroppedFiles: (files: File[]) => void;
   onComplete?: () => void;
   onNextStep: () => void;
   onPrev: () => void;
@@ -30,7 +31,11 @@ const aspectRatios = [
   { label: "4:3", value: 4 / 3 },
 ];
 
-function calculateMaxCropCoordinates(imageWidth: number, imageHeight: number, aspectRatio: number): Coordinates {
+function calculateMaxCropCoordinates(
+  imageWidth: number,
+  imageHeight: number,
+  aspectRatio: number,
+): Coordinates {
   let cropWidth = imageWidth;
   let cropHeight = cropWidth / aspectRatio;
   if (cropHeight > imageHeight) {
@@ -42,20 +47,75 @@ function calculateMaxCropCoordinates(imageWidth: number, imageHeight: number, as
   return { left, top, width: cropWidth, height: cropHeight };
 }
 
+// Сжатие изображения после кропа: уменьшаем до maxSize и сохраняем как JPEG.
+async function canvasToCompressedFile(
+  sourceCanvas: HTMLCanvasElement,
+  filename: string,
+  mimeType = "image/jpeg",
+  quality = 0.8,
+  maxSize = 1440,
+): Promise<{ file: File; previewUrl: string }> {
+  let canvasToUse: HTMLCanvasElement = sourceCanvas;
+
+  const { width: srcW, height: srcH } = sourceCanvas;
+  const maxSide = Math.max(srcW, srcH);
+
+  if (maxSide > maxSize) {
+    const scale = maxSize / maxSide;
+    const targetW = Math.round(srcW * scale);
+    const targetH = Math.round(srcH * scale);
+
+    const resizedCanvas = document.createElement("canvas");
+    resizedCanvas.width = targetW;
+    resizedCanvas.height = targetH;
+    const ctx = resizedCanvas.getContext("2d");
+
+    if (ctx) {
+      ctx.drawImage(sourceCanvas, 0, 0, targetW, targetH);
+      canvasToUse = resizedCanvas;
+    }
+  }
+
+  const blob: Blob = await new Promise((resolve, reject) => {
+    canvasToUse.toBlob(
+      (result) => {
+        if (!result) {
+          reject(new Error("Failed to create image blob"));
+        } else {
+          resolve(result);
+        }
+      },
+      mimeType,
+      quality,
+    );
+  });
+
+  const file = new File([blob], filename, { type: mimeType });
+  const previewUrl = URL.createObjectURL(blob);
+  return { file, previewUrl };
+}
+
 export default function StepCrop({
   attachments,
   croppedPreviews,
   setCroppedPreviews,
+  setCroppedFiles,
   onComplete,
   onNextStep,
   onPrev,
 }: StepCropProps) {
-  const [localAttachments, setLocalAttachments] = useState<FileWithPreview[]>(attachments);
+  const [localAttachments, setLocalAttachments] =
+    useState<FileWithPreview[]>(attachments);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [aspectRatio, setAspectRatio] = useState(aspectRatios[2].value);
   const [cropperRef, setCropperRef] = useState<CropperRef | null>(null);
-  const [imageSize, setImageSize] = useState<{ width: number; height: number } | null>(null);
-  const [localPreviews, setLocalPreviews] = useState<string[]>(croppedPreviews);
+  const [imageSize, setImageSize] = useState<{
+    width: number;
+    height: number;
+  } | null>(null);
+  const [localPreviews, setLocalPreviews] =
+    useState<string[]>(croppedPreviews);
+  const [localFiles, setLocalFiles] = useState<File[]>([]);
 
   useEffect(() => {
     const img = new Image();
@@ -67,63 +127,106 @@ export default function StepCrop({
     img.src = current.preview;
     img.onload = () => {
       setImageSize({ width: img.naturalWidth, height: img.naturalHeight });
-      const coords = calculateMaxCropCoordinates(img.naturalWidth, img.naturalHeight, aspectRatio);
+      const coords = calculateMaxCropCoordinates(
+        img.naturalWidth,
+        img.naturalHeight,
+        aspectRatio,
+      );
       if (cropperRef) {
         cropperRef.setCoordinates(coords);
       }
     };
   }, [selectedIndex, aspectRatio, localAttachments, cropperRef]);
 
-  function saveCropAndNext() {
-    if (cropperRef) {
-      const canvas = cropperRef.getCanvas();
-      if (canvas) {
-        const dataUrl = canvas.toDataURL();
-        const newPreviews = [...localPreviews];
-        newPreviews[selectedIndex] = dataUrl;
-        setLocalPreviews(newPreviews);
-        setCroppedPreviews(newPreviews);
+  async function saveCropAndNext() {
+    if (!cropperRef) return;
 
-        const allCropped = newPreviews.length === localAttachments.length && newPreviews.every((p) => !!p);
-        if (selectedIndex < localAttachments.length - 1) {
-          setSelectedIndex(selectedIndex + 1);
-        } else if (allCropped) {
-          if (onComplete) onComplete();
-          onNextStep();
-        }
+    const canvas = cropperRef.getCanvas();
+    if (!canvas) return;
+
+    const current = localAttachments[selectedIndex];
+    const filename = `${current?.id || "image"}-cropped.jpg`;
+
+    try {
+      const { file, previewUrl } = await canvasToCompressedFile(
+        canvas,
+        filename,
+      );
+
+      const newPreviews = [...localPreviews];
+      newPreviews[selectedIndex] = previewUrl;
+
+      const newFiles = [...localFiles];
+      newFiles[selectedIndex] = file;
+
+      setLocalPreviews(newPreviews);
+      setLocalFiles(newFiles);
+      setCroppedPreviews(newPreviews);
+      setCroppedFiles(newFiles);
+
+      const allCropped =
+        newPreviews.length === localAttachments.length &&
+        newPreviews.every((p) => !!p);
+
+      if (selectedIndex < localAttachments.length - 1) {
+        setSelectedIndex(selectedIndex + 1);
+      } else if (allCropped) {
+        if (onComplete) onComplete();
+        onNextStep();
       }
+    } catch (e) {
+      console.error("Failed to process cropped image:", e);
+      alert("Не удалось обработать изображение. Попробуйте ещё раз.");
     }
   }
 
   function removeCurrent() {
     if (localAttachments.length === 0) return;
-    const newAttachments = localAttachments.filter((_, idx) => idx !== selectedIndex);
-    const newPreviews = localPreviews.filter((_, idx) => idx !== selectedIndex);
+
+    const newAttachments = localAttachments.filter(
+      (_, idx) => idx !== selectedIndex,
+    );
+    const newPreviews = localPreviews.filter(
+      (_, idx) => idx !== selectedIndex,
+    );
+    const newFiles = localFiles.filter((_, idx) => idx !== selectedIndex);
+
     setLocalAttachments(newAttachments);
     setLocalPreviews(newPreviews);
+    setLocalFiles(newFiles);
     setCroppedPreviews(newPreviews);
+    setCroppedFiles(newFiles);
+
     if (selectedIndex >= newAttachments.length) {
       setSelectedIndex(Math.max(0, newAttachments.length - 1));
     }
   }
 
   if (localAttachments.length === 0) {
-    return <div className="text-sm text-muted-foreground">Нет файлов для кроппинга</div>;
+    return (
+      <div className="text-sm text-muted-foreground">
+        Нет файлов для кроппинга
+      </div>
+    );
   }
 
   const current = localAttachments[selectedIndex];
   if (!imageSize) {
-    return <div className="text-sm text-muted-foreground">Загрузка изображения...</div>;
+    return (
+      <div className="text-sm text-muted-foreground">
+        Загрузка изображения...
+      </div>
+    );
   }
 
   return (
     <div className="w-full">
-      <h2 className="text-2xl font-bold mb-2">Кроп картинок</h2>
-      <p className="text-sm text-muted-foreground mb-4">
+      <h2 className="mb-2 text-2xl font-bold">Кроп картинок</h2>
+      <p className="mb-4 text-sm text-muted-foreground">
         Выберите соотношение сторон и область для каждой картинки
       </p>
 
-      <div className="flex gap-2 mb-6">
+      <div className="mb-6 flex gap-2">
         {aspectRatios.map(({ label, value }) => (
           <Button
             key={label}
@@ -135,7 +238,7 @@ export default function StepCrop({
         ))}
       </div>
 
-      <div className="relative flex w-full justify-center items-center mb-6">
+      <div className="relative mb-6 flex w-full items-center justify-center">
         <Button
           variant="destructive"
           size="icon"
@@ -143,20 +246,20 @@ export default function StepCrop({
           onClick={removeCurrent}
           aria-label="Удалить фото"
         >
-          <X className="w-5 h-5" />
+          <X className="h-5 w-5" />
         </Button>
-        <Card className="flex justify-center items-center p-4 rounded-xl w-fit bg-[hsl(var(--card))] border border-border">
+        <Card className="flex w-fit items-center justify-center rounded-xl border border-border bg-[hsl(var(--card))] p-4">
           <Cropper
             src={localPreviews[selectedIndex] || current.preview}
             aspectRatio={aspectRatio}
             onReady={setCropperRef}
-            className="w-[340px] h-[340px] md:w-[500px] md:h-[500px] rounded-lg"
+            className="h-[340px] w-[340px] rounded-lg md:h-[500px] md:w-[500px]"
             stencilProps={{ handlers: true, lines: true }}
           />
         </Card>
       </div>
 
-      <div className="flex gap-2 mb-6 justify-center flex-wrap">
+      <div className="mb-6 flex flex-wrap justify-center gap-2">
         {localAttachments.map((att, index) => (
           <Button
             key={att.id}
@@ -171,10 +274,12 @@ export default function StepCrop({
 
       <div className="flex justify-between">
         <Button variant="outline" size="lg" onClick={onPrev}>
-          <ChevronLeft className="w-5 h-5 mr-1" /> Назад
+          <ChevronLeft className="mr-1 h-5 w-5" /> Назад
         </Button>
         <Button onClick={saveCropAndNext} size="lg">
-          {localPreviews.length === localAttachments.length ? "Далее" : "Сохранить и далее"}
+          {localPreviews.length === localAttachments.length
+            ? "Далее"
+            : "Сохранить и далее"}
         </Button>
       </div>
     </div>
