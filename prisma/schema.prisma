@@ -21,6 +21,8 @@ model User {
   sessions              Session[]
   profileCompleted      Boolean              @default(false)
   posts                 Post[]
+  moments               Moment[]
+  momentViews           MomentView[]
   following             Follow[]             @relation("Following")
   followers             Follow[]             @relation("Followers")
   conversations         ConversationToUser[]
@@ -108,12 +110,21 @@ model Message {
 model Post {
   coverUrl String?
 
-  id          String         @id @default(cuid())
-  type        String
-  content     String
-  title       String?        // заголовок статьи (опциональный для старых постов)
-  userId      String
-  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id      String     @id @default(cuid())
+
+  // Надсущность: где живёт контент — лента/момент/клип
+  kind    PostKind   @default(POST)
+
+  // Формат оформления: фото, текст, статья и т.д.
+  format  PostFormat @default(PHOTO)
+
+  // ЛЕГАСИ: старое поле, которое сейчас используется в коде (PHOTO/MOMENT/CLIP/...)
+  type    String
+
+  content String
+  title   String?        // заголовок статьи (опциональный для старых постов)
+  userId  String
+  user    User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   attachments Media[]
   likes       Like[]
   bookmarks   Bookmark[]
@@ -127,6 +138,9 @@ model Post {
 
   // многие-ко-многим с категориями через join-таблицу
   categories PostCategory[]
+
+  // связанный момент (если этот пост — момент)
+  moment     Moment?
 
   @@map("posts")
 }
@@ -146,6 +160,40 @@ model Media {
 enum MediaType {
   IMAGE
   VIDEO
+}
+
+model Moment {
+  id          String       @id @default(cuid())
+  userId      String
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mediaUrl    String
+  mediaType   MediaType
+  text        String?
+  durationMs  Int?
+  groupId     String?
+  overlayJson Json?
+  createdAt   DateTime     @default(now())
+  expiresAt   DateTime?
+
+  views       MomentView[]
+
+  // Ссылка на основной Post, через который живут лайки, комменты, закладки и просмотры
+  postId      String?      @unique
+  post        Post?        @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@map("moments")
+  @@index([userId, createdAt])
+}
+
+model MomentView {
+  userId        String
+  user          User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  momentId      String
+  moment        Moment @relation(fields: [momentId], references: [id], onDelete: Cascade)
+  firstViewedAt DateTime @default(now())
+
+  @@unique([userId, momentId])
+  @@map("moment_views")
 }
 
 model Comment {
@@ -299,4 +347,21 @@ enum AspectRatio {
   SQUARE_1_1
   VERTICAL_3_4
   TEXT_ONLY
+}
+
+// Тип надсущности: где живёт контент
+enum PostKind {
+  POST    // обычный пост в ленте
+  MOMENT  // момент / сторис
+  CLIP    // вертикальный клип
+}
+
+// Формат/оформление контента
+enum PostFormat {
+  PHOTO
+  VIDEO
+  GALLERY
+  TEXT_ONLY
+  ARTICLE
+  QUOTE
 }

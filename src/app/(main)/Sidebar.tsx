@@ -1,61 +1,65 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-import UserButton from "@/components/UserButton";
-import { Bookmark, Home, Search, Users, UserCheck, User } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Home, Search, MessageCircle, User } from "@/components/icons/lucide-animated";
+import { cn } from "@/lib/utils";
 import { useSession } from "@/app/(main)/SessionProvider";
-import { usePostCreation } from "@/context/PostCreationContext";
-import MessagesButton from "./MessagesButton";
-import NotificationsButton from "./NotificationsButton";
 
-interface MenuBarProps {
-  className?: string;
-}
-
-export default function Sidebar({ className }: MenuBarProps) {
+export default function Sidebar() {
+  const pathname = usePathname();
   const { user } = useSession();
-  const { openDialog } = usePostCreation();
+
+  const profileHref = user ? `/@${user.username}` : "/profile";
 
   return (
-    <div className={className}>
-      <div className="mb-3 flex items-center gap-3 rounded-full bg-gray-900 p-2 sm:mb-5 sm:rounded-2xl sm:bg-transparent sm:p-0">
-        <UserButton />
-        <div className="hidden flex-col sm:flex">
-          <span className="font-bold">{user.displayName}</span>
-          <span className="text-sm text-gray-500">@{user.username}</span>
-        </div>
+    <aside className="hidden w-56 shrink-0 border-r bg-background/80 backdrop-blur-sm sm:flex sm:flex-col">
+      <div className="flex h-14 items-center px-4">
+        <span className="text-base font-semibold tracking-tight">BRAMBL</span>
       </div>
-
-      <button
-        onClick={openDialog}
-        className="w-full rounded-full bg-accent text-white hover:opacity-90 px-4 py-2 font-semibold mb-4"
-      >
-        Опубликовать
-      </button>
-
-      <Button variant="ghost" className="flex items-center justify-start gap-3" title="Home" asChild>
-        <Link href="/"><Home /><span className="hidden lg:inline">Home</span></Link>
-      </Button>
-      <Button variant="ghost" className="flex items-center justify-start gap-3" title="Search" asChild>
-        <Link href="/search"><Search /><span className="hidden lg:inline">Search</span></Link>
-      </Button>
-      <MessagesButton initialState={{ unreadCount: 0 }} />
-      <Button variant="ghost" className="flex items-center justify-start gap-3" title="Communities" asChild>
-        <Link href="/communities"><Users /><span className="hidden lg:inline">Communities</span></Link>
-      </Button>
-      <Button variant="ghost" className="flex items-center justify-start gap-3" title="Friends" asChild>
-        <Link href="/friends"><UserCheck /><span className="hidden lg:inline">Friends</span></Link>
-      </Button>
-      <NotificationsButton initialState={{ unreadCount: 0 }} />
-      <Button variant="ghost" className="flex items-center justify-start gap-3" title="Bookmarks" asChild>
-        <Link href="/bookmarks"><Bookmark /><span className="hidden lg:inline">Bookmarks</span></Link>
-      </Button>
-      {user && (
-        <Button variant="ghost" className="flex items-center justify-start gap-3" title="Profile" asChild>
-          <Link href={`/users/${user.username}`}><User /><span className="hidden lg:inline">Profile</span></Link>
-        </Button>
-      )}
-    </div>
+      <nav className="flex flex-1 flex-col gap-1 px-2 py-3">
+        <Link
+          href="/"
+          className={cn(
+            "flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium hover:bg-muted",
+            pathname === "/" && "bg-muted text-foreground",
+          )}
+        >
+          <Home className="h-4 w-4" />
+          <span>Home</span>
+        </Link>
+        <Link
+          href="/search"
+          className={cn(
+            "flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium hover:bg-muted",
+            pathname === "/search" && "bg-muted text-foreground",
+          )}
+        >
+          <Search className="h-4 w-4" />
+          <span>Search</span>
+        </Link>
+        <Link
+          href="/messages"
+          className={cn(
+            "flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium hover:bg-muted",
+            pathname.startsWith("/messages") && "bg-muted text-foreground",
+          )}
+        >
+          <MessageCircle className="h-4 w-4" />
+          <span>Messages</span>
+        </Link>
+        <Link
+          href={profileHref}
+          className={cn(
+            "flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium hover:bg-muted",
+            (pathname.startsWith("/@") || pathname.startsWith("/users/")) &&
+              "bg-muted text-foreground",
+          )}
+        >
+          <User className="h-4 w-4" />
+          <span className="hidden lg:inline">Profile</span>
+        </Link>
+      </nav>
+    </aside>
   );
 }

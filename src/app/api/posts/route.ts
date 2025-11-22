@@ -137,10 +137,31 @@ export async function POST(request: Request) {
           }
         : undefined;
 
+    // Новая надсущность: определяем kind/format из старого поля type
+    const kind =
+      type === "MOMENT"
+        ? "MOMENT"
+        : type === "CLIP"
+        ? "CLIP"
+        : "POST";
+
+    const format =
+      type === "PHOTO"
+        ? "PHOTO"
+        : type === "VIDEO" || type === "MOMENT" || type === "CLIP"
+        ? "VIDEO"
+        : type === "ARTICLE"
+        ? "ARTICLE"
+        : type === "QUOTE"
+        ? "QUOTE"
+        : "TEXT_ONLY";
+
     const post = await prisma.post.create({
       data: {
         userId: user.id,
-        type,
+        type,          // легаси-поле, чтобы фронт не ломался
+        kind,          // новая надсущность: POST / MOMENT / CLIP
+        format,        // новый формат: PHOTO / VIDEO / ARTICLE / QUOTE / TEXT_ONLY
         content: rawContent,
         title: titleTrimmed || null,
         aspectRatio,

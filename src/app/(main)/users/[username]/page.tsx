@@ -7,7 +7,6 @@ import UserPosts from "./UserPosts";
 import UserQuotes from "./UserQuotes";
 import UserMediaPosts from "./UserMediaPosts";
 import UserVideoPosts from "./UserVideoPosts";
-import UserMomentPosts from "./UserMomentPosts";
 import UserClipPosts from "./UserClipPosts";
 import prisma from "@/lib/prisma";
 import { FollowerInfo, getUserDataSelect, UserData } from "@/lib/types";
@@ -19,6 +18,7 @@ import { cache } from "react";
 import EditProfileButton from "./EditProfileButton";
 import LogoutButton from "./LogoutButton";
 import Image from "next/image";
+import Link from "next/link";
 import avatarPlaceholder from "@/assets/avatar-placeholder.png";
 
 interface PageProps {
@@ -73,6 +73,11 @@ export default async function Page({ params }: PageProps) {
 
   const user = await getUser(username, loggedInUser.id);
 
+  const avatarSrc =
+    user.avatarUrl && user.avatarUrl.length > 0
+      ? `${user.avatarUrl}?t=${Date.now()}`
+      : (avatarPlaceholder as any);
+
   return (
     <main className="w-full min-w-0 px-5">
       <div className="grid w-full min-w-0 gap-8 md:grid-cols-[20%_minmax(0,1fr)]">
@@ -81,13 +86,31 @@ export default async function Page({ params }: PageProps) {
         </section>
 
         <section className="min-w-0">
+          {/* Кружок моментов этого профиля над вкладками — ведёт в новый viewer */}
+          <div className="mb-4 flex gap-4">
+            <Link
+              href={`/moments/${user.id}`}
+              className="flex flex-col items-center group focus:outline-none"
+            >
+              <div className="rounded-full p-1 border-2 border-blue-500 group-hover:border-orange-500 transition">
+                <Image
+                  src={avatarSrc}
+                  alt="User moments"
+                  width={64}
+                  height={64}
+                  className="rounded-full w-12 h-12 object-cover"
+                />
+              </div>
+              <span className="mt-1 text-xs text-center">Моменты</span>
+            </Link>
+          </div>
+
           <Tabs defaultValue="articles">
-            <TabsList className="w-full grid grid-cols-6">
+            <TabsList className="w-full grid grid-cols-5">
               <TabsTrigger value="articles">Статьи</TabsTrigger>
               <TabsTrigger value="quotes">Цитаты</TabsTrigger>
               <TabsTrigger value="photos">Фото</TabsTrigger>
               <TabsTrigger value="videos">Видео</TabsTrigger>
-              <TabsTrigger value="moments">Моменты</TabsTrigger>
               <TabsTrigger value="clips">Сторис</TabsTrigger>
             </TabsList>
 
@@ -100,15 +123,17 @@ export default async function Page({ params }: PageProps) {
             </TabsContent>
 
             <TabsContent value="photos" className="mt-4">
-              <UserMediaPosts userId={user.id} loggedInUserId={loggedInUser.id} />
+              <UserMediaPosts
+                userId={user.id}
+                loggedInUserId={loggedInUser.id}
+              />
             </TabsContent>
 
             <TabsContent value="videos" className="mt-4">
-              <UserVideoPosts userId={user.id} loggedInUserId={loggedInUser.id} />
-            </TabsContent>
-
-            <TabsContent value="moments" className="mt-4">
-              <UserMomentPosts userId={user.id} loggedInUserId={loggedInUser.id} />
+              <UserVideoPosts
+                userId={user.id}
+                loggedInUserId={loggedInUser.id}
+              />
             </TabsContent>
 
             <TabsContent value="clips" className="mt-4">

@@ -7,11 +7,13 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <main className="w-full min-w-0 space-y-5">
-      <div className="rounded-2xl bg-transparent p-5 shadow-sm">
-        <h1 className="text-center text-2xl font-bold">Notifications</h1>
-      </div>
-      <Notifications />
-    </main>
+    <div className="fixed inset-y-0 right-0 z-40 flex w-1/3 min-w-[320px] max-w-xl border-l border-border bg-[hsl(var(--background))] shadow-xl">
+      <main className="flex-1 min-w-0 flex flex-col space-y-5 p-5 overflow-y-auto">
+        <div className="rounded-2xl bg-transparent">
+          <h1 className="text-xl font-bold">Notifications</h1>
+        </div>
+        <Notifications />
+      </main>
+    </div>
   );
 }

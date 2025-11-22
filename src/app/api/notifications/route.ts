@@ -1,6 +1,6 @@
 import { validateRequest } from "@/auth";
 import prisma from "@/lib/prisma";
-import { notificationsInclude, NotificationsPage } from "@/lib/types";
+import { notificationsSelect, NotificationsPage } from "@/lib/types";
 import { NextRequest } from "next/server";
 
 export async function GET(req: NextRequest) {
@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
       where: {
         recipientId: user.id,
       },
-      include: notificationsInclude,
+      select: notificationsSelect,
       orderBy: { createdAt: "desc" },
       take: pageSize + 1,
       cursor: cursor ? { id: cursor } : undefined,

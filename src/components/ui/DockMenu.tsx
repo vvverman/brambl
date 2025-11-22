@@ -23,7 +23,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
-import { signOut } from "@/auth-client";
+import { authClient } from "@/auth-client";
 
 export default function DockMenu() {
   const { user } = useSession();
@@ -57,7 +57,7 @@ export default function DockMenu() {
       : (avatarPlaceholder as any).src;
 
   const profileHref =
-    user?.username ? `/users/${user.username}` : "/profile";
+    user?.username ? `/@${user.username}` : "/profile";
 
   const dockMagnification = profileMenuOpen ? 0 : 80;
   const dockDistance = profileMenuOpen ? 0 : 150;
@@ -109,7 +109,7 @@ export default function DockMenu() {
           </Link>
         </DockItem>
 
-        {/* Плюс (опубликовать) с меню типов постов, без тултипа */}
+        {/* Плюс (опубликовать) — только "Пост", "Момент" и "Клип" */}
         <DockItem className="group aspect-square rounded-full flex items-center justify-center">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -131,6 +131,7 @@ export default function DockMenu() {
               align="center"
               className="w-auto min-w-0 rounded-xl border border-border bg-[hsl(var(--popover))] text-[hsl(var(--popover-foreground))] px-1 py-1"
             >
+              {/* Отключено
               <DropdownMenuItem
                 className="justify-center text-center"
                 onClick={() => openDialogForType("QUOTE")}
@@ -145,15 +146,16 @@ export default function DockMenu() {
               </DropdownMenuItem>
               <DropdownMenuItem
                 className="justify-center text-center"
-                onClick={() => openDialogForType("PHOTO")}
-              >
-                Фото
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                className="justify-center text-center"
                 onClick={() => openDialogForType("VIDEO")}
               >
                 Видео
+              </DropdownMenuItem>
+              */}
+              <DropdownMenuItem
+                className="justify-center text-center"
+                onClick={() => openDialogForType("PHOTO")}
+              >
+                Пост
               </DropdownMenuItem>
               <DropdownMenuItem
                 className="justify-center text-center"
@@ -255,7 +257,7 @@ export default function DockMenu() {
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
-                  void signOut();
+                  void authClient.signOut();
                 }}
               >
                 Выйти

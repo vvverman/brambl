@@ -9,22 +9,16 @@ import StepTypeSelect from "./steps/StepTypeSelect";
 import StepUpload from "./steps/StepUpload";
 import StepCrop from "./steps/StepCrop";
 import StepCategory from "./steps/StepCategory";
-
-type PostEditorType =
-  | "quote"
-  | "article"
-  | "photo"
-  | "video"
-  | "moment"
-  | "clip";
-
-type BackendPostType =
-  | "QUOTE"
-  | "ARTICLE"
-  | "PHOTO"
-  | "VIDEO"
-  | "MOMENT"
-  | "CLIP";
+import StepMomentEdit from "./steps/StepMomentEdit";
+import {
+  PostEditorType,
+  BackendPostType,
+  mapPostType,
+  mapBackendTypeToEditorType,
+  uploadImages,
+  uploadMomentMedia,
+  getVideoDurationMs,
+} from "./postEditorHelpers";
 
 interface FileWithPreview {
   id: string;
@@ -37,69 +31,13 @@ interface PostEditorWizardProps {
   onSuccess?: () => void;
 }
 
-function mapPostType(type: PostEditorType): BackendPostType {
-  switch (type) {
-    case "quote":
-      return "QUOTE";
-    case "article":
-      return "ARTICLE";
-    case "photo":
-      return "PHOTO";
-    case "video":
-      return "VIDEO";
-    case "moment":
-      return "MOMENT";
-    case "clip":
-      return "CLIP";
-  }
-}
-
-function mapBackendTypeToEditorType(type: BackendPostType): PostEditorType {
-  switch (type) {
-    case "QUOTE":
-      return "quote";
-    case "ARTICLE":
-      return "article";
-    case "PHOTO":
-      return "photo";
-    case "VIDEO":
-      return "video";
-    case "MOMENT":
-      return "moment";
-    case "CLIP":
-      return "clip";
-  }
-}
-
-async function uploadCroppedImages(files: File[]): Promise<string[]> {
-  if (files.length === 0) return [];
-
-  const formData = new FormData();
-  files.forEach((file) => {
-    formData.append("files", file);
-  });
-
-  const res = await fetch("/api/uploads/images", {
-    method: "POST",
-    body: formData,
-  });
-
-  if (!res.ok) {
-    const data = await res.json().catch(() => ({}));
-    throw new Error(data.error || "Не удалось загрузить изображения");
-  }
-
-  const data = (await res.json()) as { urls?: string[] };
-  return data.urls ?? [];
-}
-
 export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
   const { userId, initialPostData, initialPostType } = usePostCreation();
   const queryClient = useQueryClient();
   const router = useRouter();
 
   const [step, setStep] = useState(1);
-  const [postType, setPostType] = useState<PostEditorType>("article");
+  const [postType, setPostType] = useState<PostEditorType>("photo");
   const [attachments, setAttachments] = useState<FileWithPreview[]>([]);
   const [croppedPreviews, setCroppedPreviews] = useState<string[]>([]);
   const [croppedFiles, setCroppedFiles] = useState<File[]>([]);
@@ -151,7 +89,7 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
     const editorType = mapBackendTypeToEditorType(backendType);
     setPostType(editorType);
 
-    if (backendType === "PHOTO") {
+    if (backendType === "PHOTO" || backendType === "MOMENT") {
       setStep(2);
     } else {
       setStep(4);
@@ -172,10 +110,123 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
   }, []);
 
   const handleSubmit = async () => {
-    if (!postType) {
-      alert("Выберите тип поста");
+    const rawContent = content ?? "";
+    const plainContent = rawContent
+      .replace(/<[^>]*>/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    const length = plainContent.length;
+
+    if (postType === "photo") {
+      if (length < 50 || length > 1000) {
+        alert("Текст фотопоста должен содержать от 50 до 1000 символов");
+        return;
+      }
+    }
+
+    if (postType === "moment" || postType === "clip") {
+      if (length < 50 || length > 200) {
+        alert("Текст должен содержать от 50 до 200 символов");
+        return;
+      }
+    }
+
+    if (!userId) {
+      alert("Пользователь не авторизован");
       return;
     }
+
+    // ===== МОМЕНТ (STORY) =====
+    if (postType === "moment") {
+      const filesToUpload = attachments
+        .map((a) => a.file)
+        .filter((f): f is File => Boolean(f));
+
+      if (filesToUpload.length === 0) {
+        alert("Добавьте хотя бы одно медиа для момента");
+        return;
+      }
+
+      const fileForUpload = filesToUpload[0];
+
+      const isVideo = fileForUpload.type.startsWith("video/");
+      const isImage = fileForUpload.type.startsWith("image/");
+
+      if (!isVideo && !isImage) {
+        alert("Поддерживаются только изображения и видео");
+        return;
+      }
+
+      setIsSubmitting(true);
+      try {
+        let durationMs: number | null = null;
+
+        if (isVideo) {
+          durationMs = await getVideoDurationMs(fileForUpload);
+
+          // допуская небольшую погрешность кодека: до 16 000 мс
+          if (durationMs < 200 || durationMs > 16000) {
+            alert("Длительность видео-момента должна быть не более 15 секунд");
+            setIsSubmitting(false);
+            return;
+          }
+        }
+
+        const mediaUrl = await uploadMomentMedia(fileForUpload);
+
+        const response = await fetch("/api/moments", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            mediaUrl,
+            mediaType: isVideo ? "VIDEO" : "IMAGE",
+            text: content || null,
+            durationMs: isVideo ? durationMs : null,
+            groupId: null,
+            overlayJson: null,
+          }),
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}));
+          alert(
+            "Ошибка при создании момента: " +
+              (errorData.error ?? "Неизвестная ошибка"),
+          );
+          setIsSubmitting(false);
+          return;
+        }
+
+        toast.success("Момент опубликован");
+
+        router.refresh();
+
+        if (onSuccess) onSuccess();
+
+        setTitle("");
+        setContent("");
+        setAttachments([]);
+        setCroppedPreviews([]);
+        setCroppedFiles([]);
+        setSelectedCategories([]);
+        setPostType("photo");
+        setStep(1);
+      } catch (error) {
+        alert(
+          "Ошибка при создании момента: " +
+            (error instanceof Error ? error.message : String(error)),
+        );
+      } finally {
+        setIsSubmitting(false);
+      }
+
+      return;
+    }
+
+    // ===== ДАЛЬШЕ — ОБЫЧНЫЕ ПОСТЫ (PHOTO, CLIP) =====
+
     if (selectedCategories.length === 0) {
       alert("Выберите хотя бы одну категорию поста");
       return;
@@ -191,69 +242,13 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
       return;
     }
 
-    const rawContent = content ?? "";
-    const plainContent = rawContent
-      .replace(/<[^>]*>/g, "")
-      .replace(/\s+/g, " ")
-      .trim();
-    const length = plainContent.length;
-
-    // Фото: 50–1000 символов
-    if (postType === "photo") {
-      if (length < 50 || length > 1000) {
-        alert("Текст фотопоста должен содержать от 50 до 1000 символов");
-        return;
-      }
-    }
-
-    // Цитата: 50–200 символов
-    if (postType === "quote") {
-      if (length < 50 || length > 200) {
-        alert("Цитата должна содержать от 50 до 200 символов");
-        return;
-      }
-    }
-
-    // Статья: минимум 300 символов
-    if (postType === "article") {
-      if (!title.trim()) {
-        alert("Введите заголовок статьи");
-        return;
-      }
-      if (length < 300) {
-        alert("Статья должна содержать минимум 300 символов текста");
-        return;
-      }
-    }
-
-    // Видео: 50–500 символов
-    if (postType === "video") {
-      if (length < 50 || length > 500) {
-        alert("Текст видеопоста должен содержать от 50 до 500 символов");
-        return;
-      }
-    }
-
-    // Момент и клип: 50–200 символов
-    if (postType === "moment" || postType === "clip") {
-      if (length < 50 || length > 200) {
-        alert("Текст должен содержать от 50 до 200 символов");
-        return;
-      }
-    }
-
-    if (!userId) {
-      alert("Пользователь не авторизован");
-      return;
-    }
-
     setIsSubmitting(true);
     try {
       let imageUrls: string[] = [];
 
       if (postType === "photo") {
         if (croppedFiles.length > 0) {
-          imageUrls = await uploadCroppedImages(croppedFiles);
+          imageUrls = await uploadImages(croppedFiles);
         } else {
           imageUrls = attachments
             .filter((a) => a.type === "image" && a.preview)
@@ -312,7 +307,7 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
       setCroppedPreviews([]);
       setCroppedFiles([]);
       setSelectedCategories([]);
-      setPostType("article");
+      setPostType("photo");
       setStep(1);
     } catch (error) {
       alert(
@@ -326,7 +321,7 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
 
   function handleSelectType(type: PostEditorType) {
     setPostType(type);
-    if (type === "photo") {
+    if (type === "photo" || type === "moment") {
       setStep(2);
     } else {
       setStep(4);
@@ -348,6 +343,8 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
   function handleCategoryPrev() {
     if (postType === "photo") {
       setStep(3);
+    } else if (postType === "moment") {
+      setStep(3);
     } else if (!isEditMode) {
       setStep(1);
     }
@@ -358,17 +355,30 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
       {!isEditMode && step === 1 && (
         <StepTypeSelect selected={postType} setSelected={handleSelectType} />
       )}
-      {postType === "photo" && step === 2 && (
+
+      {(postType === "photo" || postType === "moment") && step === 2 && (
         <StepUpload
-          attachments={attachments}
-          setAttachments={setAttachments}
-          onNext={() => setStep(3)}
+          attachments={attachments as any}
+          setAttachments={setAttachments as any}
+          maxFiles={postType === "moment" ? 1 : undefined}
+          autoNextOnFirst={postType === "moment"}
+          hideNext={postType === "moment"}
+          onNext={() => {
+            if (postType === "photo") {
+              setStep(3);
+            } else {
+              setStep(3);
+            }
+          }}
           onPrev={isEditMode ? () => setStep(2) : () => setStep(1)}
         />
       )}
+
       {postType === "photo" && step === 3 && (
         <StepCrop
-          attachments={attachments as any}
+          attachments={attachments.filter(
+            (a) => a.type === "image",
+          ) as any}
           croppedPreviews={croppedPreviews}
           setCroppedPreviews={setCroppedPreviews}
           setCroppedFiles={setCroppedFiles}
@@ -377,6 +387,16 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
           onPrev={handleCropPrev}
         />
       )}
+
+      {postType === "moment" && step === 3 && (
+        <StepMomentEdit
+          attachments={attachments as any}
+          setAttachments={setAttachments as any}
+          onPrev={() => setStep(2)}
+          onNext={() => setStep(4)}
+        />
+      )}
+
       {step === 4 && (
         <StepCategory
           postType={postType}

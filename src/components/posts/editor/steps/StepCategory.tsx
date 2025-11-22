@@ -2,8 +2,6 @@
 
 import * as React from "react";
 import { Button } from "@/components/ui/button";
-import { useEditor, EditorContent } from "@tiptap/react";
-import StarterKit from "@tiptap/starter-kit";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import {
   Command,
@@ -18,7 +16,7 @@ import { Check, ChevronsUpDown, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 
-type PostEditorType = "quote" | "article" | "photo" | "video" | "moment" | "clip";
+type PostEditorType = "photo" | "moment" | "clip";
 
 interface StepCategoryProps {
   postType: PostEditorType;
@@ -41,10 +39,7 @@ const LIMITS: Record<
     max?: number;
   }
 > = {
-  quote: { min: 50, max: 200 },
-  article: { min: 300 }, // без верхнего лимита
   photo: { min: 50, max: 1000 },
-  video: { min: 50, max: 500 },
   moment: { min: 50, max: 200 },
   clip: { min: 50, max: 200 },
 };
@@ -64,29 +59,10 @@ export default function StepCategory({
 }: StepCategoryProps) {
   const { min: minLength, max: maxLength } = LIMITS[postType];
   const titleLimit = 120;
-  const isArticle = postType === "article";
 
-  const [articleLength, setArticleLength] = React.useState(0);
   const [open, setOpen] = React.useState(false);
 
-  const editor = useEditor({
-    extensions: [StarterKit],
-    content: textValue || "",
-    onUpdate: ({ editor }) => {
-      const html = editor.getHTML();
-      const plain = editor.getText();
-      setTextValue(html);
-      setArticleLength(plain.length);
-    },
-  });
-
-  React.useEffect(() => {
-    if (editor && isArticle && textValue && textValue !== editor.getHTML()) {
-      editor.commands.setContent(textValue);
-    }
-  }, [editor, isArticle, textValue]);
-
-  const length = isArticle ? articleLength : textValue.length;
+  const length = textValue.length;
   const maxCategories = 3;
 
   const isTooShort = length > 0 && length < minLength;
@@ -94,7 +70,7 @@ export default function StepCategory({
   const isLengthValid =
     length >= minLength && (!maxLength || length <= maxLength);
 
-  const isTitleValid = !isArticle || title.trim().length > 0;
+  const isTitleValid = true;
   const canSubmit =
     !isSubmitting &&
     selectedCategories.length > 0 &&
@@ -116,7 +92,6 @@ export default function StepCategory({
 
   const canSelectMore = selectedCategories.length < maxCategories;
 
-  // Текст счётчика в стиле комментариев
   let counterText: string;
   if (length === 0) {
     if (maxLength) {
@@ -140,63 +115,35 @@ export default function StepCategory({
         : "text-destructive",
   );
 
-  const textareaMaxLength = !isArticle && maxLength ? maxLength : undefined;
+  const textareaMaxLength = maxLength ? maxLength : undefined;
 
   return (
     <div className="flex flex-col gap-4">
-      {isArticle ? (
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-1">
-            <label className="text-sm font-medium">Заголовок статьи</label>
-            <Input
-              value={title}
-              onChange={(e) => {
-                if (e.target.value.length <= titleLimit) {
-                  setTitle(e.target.value);
-                }
-              }}
-              placeholder="Краткий заголовок"
-            />
-            <span className="text-xs text-muted-foreground">
-              {title.length} / {titleLimit} символов
-            </span>
-          </div>
-
-          <div className="rounded-lg border border-border bg-[hsl(var(--card))]">
-            <div className="flex items-center gap-2 border-b border-border px-3 py-2">
-              <button
-                type="button"
-                onClick={() => editor?.chain().focus().toggleBold().run()}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border bg-[hsl(var(--background))] text-xs font-semibold hover:bg-[hsl(var(--muted))]"
-              >
-                <span className="font-bold">B</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => editor?.chain().focus().toggleItalic().run()}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border bg-[hsl(var(--background))] text-xs font-semibold hover:bg-[hsl(var(--muted))]"
-              >
-                <span className="italic">I</span>
-              </button>
-            </div>
-            <div className="px-3 py-2 min-h-[160px] max-h-[40vh] overflow-y-auto">
-              <EditorContent
-                editor={editor}
-                className="prose prose-sm max-w-none dark:prose-invert focus:outline-none"
-              />
-            </div>
-          </div>
-        </div>
-      ) : (
-        <textarea
-          className="w-full px-3 py-2 rounded-lg border border-border bg-[hsl(var(--card))] text-[hsl(var(--foreground))] placeholder:text-muted-foreground shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--accent))] max-h-[40vh] overflow-y-auto"
-          placeholder="Введите текст"
-          value={textValue}
-          onChange={(e) => setTextValue(e.target.value)}
-          rows={5}
-          maxLength={textareaMaxLength}
+      {/* Небольшое поле заголовка для фото/клипа, опциональное */}
+      <div className="flex flex-col gap-1">
+        <label className="text-sm font-medium">Заголовок (необязательно)</label>
+        <Input
+          value={title}
+          onChange={(e) => {
+            if (e.target.value.length <= titleLimit) {
+              setTitle(e.target.value);
+            }
+          }}
+          placeholder="Краткий заголовок"
         />
-      )}
+        <span className="text-xs text-muted-foreground">
+          {title.length} / {titleLimit} символов
+        </span>
+      </div>
+
+      <textarea
+        className="w-full px-3 py-2 rounded-lg border border-border bg-[hsl(var(--card))] text-[hsl(var(--foreground))] placeholder:text-muted-foreground shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--accent))] max-h-[40vh] overflow-y-auto"
+        placeholder="Введите текст"
+        value={textValue}
+        onChange={(e) => setTextValue(e.target.value)}
+        rows={5}
+        maxLength={textareaMaxLength}
+      />
 
       <div className={counterClass}>{counterText}</div>
 

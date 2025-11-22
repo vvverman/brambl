@@ -12,8 +12,10 @@ import { MainTopNav } from "@/components/navigation/MainTopNav";
 
 export default async function Layout({
   children,
+  notifications,
 }: {
   children: React.ReactNode;
+  notifications: React.ReactNode;
 }) {
   const session = await validateRequest();
 
@@ -68,26 +70,34 @@ export default async function Layout({
     <SessionProvider value={enrichedSession}>
       <PostCreationProvider session={enrichedSession}>
         <PostNavigationProvider>
-          {/* Десктоп */}
-          <div className="hidden min-h-screen sm:flex">
-            <div className="flex min-h-screen flex-1 flex-col">
-              <MainTopNav
-                favoriteCategories={favoriteCategories}
-                otherCategories={otherCategories}
-              />
-              <main className="flex-1 pt-4">
-                {children}
-                <DockMenu />
-              </main>
+          {/* Всё основное приложение, которое будет сдвигаться */}
+          <div className="app-shell transition-transform duration-200 ease-out">
+            {/* Десктоп */}
+            <div className="hidden min-h-screen sm:flex">
+              <div className="flex min-h-screen flex-1 flex-col">
+                <MainTopNav
+                  favoriteCategories={favoriteCategories}
+                  otherCategories={otherCategories}
+                />
+                <main className="flex-1 pt-4">
+                  {children}
+                  <DockMenu />
+                </main>
+              </div>
             </div>
+
+            {/* Мобильная версия */}
+            <div className="sm:hidden">
+              <MobileNavigation>{children}</MobileNavigation>
+            </div>
+
+            {/* Глобальный диалог создания поста */}
+            <PostEditorDialog />
+            <Toaster position="top-center" richColors />
           </div>
-          {/* Мобильная версия */}
-          <div className="sm:hidden">
-            <MobileNavigation>{children}</MobileNavigation>
-          </div>
-          {/* Глобальный диалог создания поста */}
-          <PostEditorDialog />
-          <Toaster position="top-center" richColors />
+
+          {/* Всплывающие панели (notifications и др.) — не двигаются, поверх */}
+          {notifications}
         </PostNavigationProvider>
       </PostCreationProvider>
     </SessionProvider>

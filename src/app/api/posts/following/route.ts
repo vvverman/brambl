@@ -17,6 +17,9 @@ export async function GET(req: NextRequest) {
 
     const posts = await prisma.post.findMany({
       where: {
+        kind: {
+          in: ["POST", "CLIP"],
+        },
         user: {
           followers: {
             some: {

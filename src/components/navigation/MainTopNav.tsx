@@ -100,7 +100,9 @@ export function MainTopNav({
     };
   }, [otherCategories.length]);
 
-  const isHome = pathname === "/";
+  // Показываем верхнюю панель и на /, и на /notifications,
+  // чтобы при открытии всплывашки она не исчезала.
+  const isHome = pathname === "/" || pathname === "/notifications";
   if (!isHome) {
     return null;
   }
