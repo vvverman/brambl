@@ -2,16 +2,9 @@ import { NextResponse } from "next/server";
 import { validateRequest } from "@/auth";
 import prisma from "@/lib/prisma";
 
-type BackendPostType = "QUOTE" | "ARTICLE" | "PHOTO" | "VIDEO" | "MOMENT" | "CLIP";
+type BackendPostType = "PHOTO" | "MOMENT" | "CLIP";
 
-const ALLOWED_TYPES: BackendPostType[] = [
-  "QUOTE",
-  "ARTICLE",
-  "PHOTO",
-  "VIDEO",
-  "MOMENT",
-  "CLIP",
-];
+const ALLOWED_TYPES: BackendPostType[] = ["PHOTO", "MOMENT", "CLIP"];
 
 function isValidPostType(type: string): type is BackendPostType {
   return ALLOWED_TYPES.includes(type as BackendPostType);
@@ -20,19 +13,25 @@ function isValidPostType(type: string): type is BackendPostType {
 export async function POST(request: Request) {
   try {
     const { user } = await validateRequest();
-    if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
 
     const body = await request.json();
-    const { type, content, title, images, postCategoryIds } = body as {
+    const { type, content, title, images, postCategoryIds, videoUrl } = body as {
       type?: string;
       content?: string;
       title?: string;
       images?: string[];
       postCategoryIds?: string[];
+      videoUrl?: string | null;
     };
 
     if (!type || !isValidPostType(type)) {
-      return NextResponse.json({ error: "valid post type is required" }, { status: 400 });
+      return NextResponse.json(
+        { error: "valid post type is required" },
+        { status: 400 },
+      );
     }
 
     if (!Array.isArray(postCategoryIds) || postCategoryIds.length === 0) {
@@ -42,9 +41,9 @@ export async function POST(request: Request) {
       );
     }
 
-    const uniqueNames = Array.from(new Set(postCategoryIds.map((n) => String(n).trim()))).filter(
-      (n) => n.length > 0,
-    );
+    const uniqueNames = Array.from(
+      new Set(postCategoryIds.map((n) => String(n).trim())),
+    ).filter((n) => n.length > 0);
 
     if (uniqueNames.length === 0) {
       return NextResponse.json(
@@ -65,7 +64,10 @@ export async function POST(request: Request) {
     });
 
     if (categories.length === 0) {
-      return NextResponse.json({ error: "Invalid category names" }, { status: 400 });
+      return NextResponse.json(
+        { error: "Invalid category names" },
+        { status: 400 },
+      );
     }
 
     const rawContent = content ?? "";
@@ -73,71 +75,75 @@ export async function POST(request: Request) {
     const titleTrimmed = (title ?? "").trim();
     const imageList = Array.isArray(images) ? images : [];
 
-    // Плэйн‑текст без HTML‑тегов для проверки длины статьи
     const plainFromHtml = rawContent
       .replace(/<[^>]*>/g, "")
       .replace(/\s+/g, " ")
       .trim();
     const plainLength = plainFromHtml.length;
 
-    if (type === "QUOTE") {
-      const len = trimmedContent.length;
-      if (len < 50 || len > 320) {
-        return NextResponse.json(
-          { error: "Quote content must be between 50 and 320 characters" },
-          { status: 400 },
-        );
-      }
-    }
-
-    if (type === "ARTICLE") {
-      if (!titleTrimmed) {
-        return NextResponse.json(
-          { error: "Title is required for article posts" },
-          { status: 400 },
-        );
-      }
-      if (plainLength < 320) {
-        return NextResponse.json(
-          { error: "Article content must be at least 320 characters" },
-          { status: 400 },
-        );
-      }
-    }
-
-    if (
-      (type === "VIDEO" || type === "MOMENT" || type === "CLIP") &&
-      plainLength === 0
-    ) {
+    // Текст обязателен для моментов и клипов
+    if ((type === "MOMENT" || type === "CLIP") && plainLength === 0) {
       return NextResponse.json(
         { error: "Content is required for this post type" },
         { status: 400 },
       );
     }
 
-    if (type === "PHOTO" && imageList.length === 0) {
-      return NextResponse.json(
-        { error: "At least one image is required for photo posts" },
-        { status: 400 },
-      );
+    // Фото-пост: хотя бы одна картинка, не более 10
+    if (type === "PHOTO") {
+      if (imageList.length === 0) {
+        return NextResponse.json(
+          { error: "At least one image is required for photo posts" },
+          { status: 400 },
+        );
+      }
+      if (imageList.length > 10) {
+        return NextResponse.json(
+          { error: "No more than 10 images are allowed for photo posts" },
+          { status: 400 },
+        );
+      }
+    }
+
+    // Клип: одно видео
+    if (type === "CLIP") {
+      if (!videoUrl || typeof videoUrl !== "string") {
+        return NextResponse.json(
+          { error: "videoUrl is required for clip posts" },
+          { status: 400 },
+        );
+      }
     }
 
     let aspectRatio = "VERTICAL_9_16";
-    if (type === "QUOTE" || type === "ARTICLE") {
-      aspectRatio = "TEXT_ONLY";
+
+    let attachmentsData:
+      | {
+          create: {
+            type: "IMAGE" | "VIDEO";
+            url: string;
+          }[];
+        }
+      | undefined;
+
+    if (type === "PHOTO" && imageList.length > 0) {
+      attachmentsData = {
+        create: imageList.map((url) => ({
+          type: "IMAGE" as const,
+          url,
+        })),
+      };
+    } else if (type === "CLIP" && videoUrl) {
+      attachmentsData = {
+        create: [
+          {
+            type: "VIDEO" as const,
+            url: videoUrl,
+          },
+        ],
+      };
     }
 
-    const attachmentsData =
-      type === "PHOTO" && imageList.length > 0
-        ? {
-            create: imageList.map((url) => ({
-              type: "IMAGE",
-              url,
-            })),
-          }
-        : undefined;
-
-    // Новая надсущность: определяем kind/format из старого поля type
     const kind =
       type === "MOMENT"
         ? "MOMENT"
@@ -145,23 +151,14 @@ export async function POST(request: Request) {
         ? "CLIP"
         : "POST";
 
-    const format =
-      type === "PHOTO"
-        ? "PHOTO"
-        : type === "VIDEO" || type === "MOMENT" || type === "CLIP"
-        ? "VIDEO"
-        : type === "ARTICLE"
-        ? "ARTICLE"
-        : type === "QUOTE"
-        ? "QUOTE"
-        : "TEXT_ONLY";
+    const format = type === "PHOTO" ? "PHOTO" : "VIDEO";
 
     const post = await prisma.post.create({
       data: {
         userId: user.id,
-        type,          // легаси-поле, чтобы фронт не ломался
-        kind,          // новая надсущность: POST / MOMENT / CLIP
-        format,        // новый формат: PHOTO / VIDEO / ARTICLE / QUOTE / TEXT_ONLY
+        type,      // легаси-поле
+        kind,      // POST / MOMENT / CLIP
+        format,    // PHOTO / VIDEO
         content: rawContent,
         title: titleTrimmed || null,
         aspectRatio,
@@ -186,6 +183,9 @@ export async function POST(request: Request) {
     return NextResponse.json(post);
   } catch (error) {
     console.error(error);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 },
+    );
   }
 }

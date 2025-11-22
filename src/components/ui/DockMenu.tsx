@@ -131,26 +131,6 @@ export default function DockMenu() {
               align="center"
               className="w-auto min-w-0 rounded-xl border border-border bg-[hsl(var(--popover))] text-[hsl(var(--popover-foreground))] px-1 py-1"
             >
-              {/* Отключено
-              <DropdownMenuItem
-                className="justify-center text-center"
-                onClick={() => openDialogForType("QUOTE")}
-              >
-                Цитата
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                className="justify-center text-center"
-                onClick={() => openDialogForType("ARTICLE")}
-              >
-                Статья
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                className="justify-center text-center"
-                onClick={() => openDialogForType("VIDEO")}
-              >
-                Видео
-              </DropdownMenuItem>
-              */}
               <DropdownMenuItem
                 className="justify-center text-center"
                 onClick={() => openDialogForType("PHOTO")}

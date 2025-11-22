@@ -6,7 +6,6 @@ import PostCard from "@/components/posts/PostCard";
 import PostsLoadingSkeleton from "@/components/posts/PostsLoadingSkeleton";
 import kyInstance from "@/lib/ky";
 import { PostsPage } from "@/lib/types";
-import { normalizePostType } from "@/lib/postType";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 
@@ -44,18 +43,13 @@ export default function UserMediaPosts({
   const allPosts =
     data?.pages.flatMap((page) => page.posts).filter(Boolean) || [];
 
-  const photoPosts = allPosts.filter((post) => {
-    const hasAttachments = !!(
-      post.attachments && post.attachments.length > 0
-    );
-    const type = normalizePostType(
-      (post as any).type as string | undefined,
-      hasAttachments,
-    );
-    return type === "PHOTO";
+  // Медиа‑посты = посты с вложениями
+  const mediaPosts = allPosts.filter((post) => {
+    const attachments = post.attachments || [];
+    return post.kind === "POST" && attachments.length > 0;
   });
 
-  const photoPostIds = photoPosts.map((post) => post.id);
+  const mediaPostIds = mediaPosts.map((post) => post.id);
   const originUrl =
     typeof window !== "undefined"
       ? window.location.pathname + window.location.search
@@ -65,7 +59,7 @@ export default function UserMediaPosts({
     return <PostsLoadingSkeleton />;
   }
 
-  if (status === "success" && !photoPosts.length && !hasNextPage) {
+  if (status === "success" && !mediaPosts.length && !hasNextPage) {
     return (
       <p className="text-center text-muted-foreground">
         Медиа‑постов пока нет.
@@ -86,12 +80,12 @@ export default function UserMediaPosts({
       onBottomReached={() => hasNextPage && !isFetching && fetchNextPage()}
     >
       <UserMasonryGrid>
-        {photoPosts.map((post) => (
+        {mediaPosts.map((post) => (
           <PostCard
             key={post.id}
             post={post}
             collectionKey={`user-media:${userId}`}
-            postIds={photoPostIds}
+            postIds={mediaPostIds}
             originUrl={originUrl}
           />
         ))}

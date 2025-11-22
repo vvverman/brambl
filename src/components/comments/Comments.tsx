@@ -53,13 +53,6 @@ export default function Comments({
   const comments = data?.pages.flatMap((page) => page.comments) ?? [];
   const lastComment = comments[0];
   const hasComments = comments.length > 0;
-  const attachments = post.attachments ?? [];
-  const hasMedia = attachments.length > 0;
-
-  const rawType = (post as any).type as string | undefined;
-  const isArticlePost = rawType === "ARTICLE";
-  const isQuotePost = rawType === "QUOTE";
-  const isPhotoPost = rawType === "PHOTO";
 
   const loadingBlock =
     status === "pending" ? (
@@ -86,39 +79,22 @@ export default function Comments({
           </Link>
         </UserTooltip>
         <div className="min-w-0 flex-1 text-xs">
-          {isArticlePost && post.title ? (
-            <div className="line-clamp-2 break-words text-[13px] font-semibold">
-              {post.title}
-            </div>
-          ) : (
-            <div className="flex gap-1">
-              <UserTooltip user={post.user}>
-                <Link
-                  href={`/users/${post.user.username}`}
-                  className="font-bold hover:underline"
-                >
-                  @{post.user.username}
-                </Link>
-              </UserTooltip>
-              <span className="text-muted-foreground">
-                {formatRelativeDate(post.createdAt)}
-              </span>
-            </div>
-          )}
-          {isArticlePost ? (
-            <div
-              className="prose prose-sm mt-1 max-w-none break-words text-muted-foreground dark:prose-invert"
-              dangerouslySetInnerHTML={{ __html: post.content }}
-            />
-          ) : (
-            <p
-              className={`mt-1 break-all break-words text-muted-foreground ${
-                isQuotePost ? "text-[13px]" : ""
-              }`}
-            >
-              <Linkify>{post.content}</Linkify>
-            </p>
-          )}
+          <div className="flex gap-1">
+            <UserTooltip user={post.user}>
+              <Link
+                href={`/users/${post.user.username}`}
+                className="font-bold hover:underline"
+              >
+                @{post.user.username}
+              </Link>
+            </UserTooltip>
+            <span className="text-muted-foreground">
+              {formatRelativeDate(post.createdAt)}
+            </span>
+          </div>
+          <p className="mt-1 break-all break-words text-muted-foreground">
+            <Linkify>{post.content}</Linkify>
+          </p>
         </div>
       </div>
     );
@@ -204,12 +180,7 @@ export default function Comments({
                     {formatRelativeDate(post.createdAt)}
                   </span>
                 </div>
-                {isArticlePost ? (
-                  <div
-                    className="prose prose-sm mt-1 max-w-none whitespace-pre-wrap break-words text-sm dark:prose-invert"
-                    dangerouslySetInnerHTML={{ __html: post.content }}
-                  />
-                ) : (
+                {post.content && (
                   <Linkify>
                     <p className="mt-1 whitespace-pre-line break-words text-sm">
                       {post.content}
@@ -264,7 +235,7 @@ export default function Comments({
 
     const displayComment =
       lastComment ||
-      (post.content && (isPhotoPost || !hasMedia)
+      (post.content
         ? {
             id: "post-root",
             content: post.content,

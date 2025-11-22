@@ -15,7 +15,9 @@ interface PostCardLastCommentProps {
 
 type CommentItem = CommentsPage["comments"][number];
 
-export default function PostCardLastComment({ post }: PostCardLastCommentProps) {
+export default function PostCardLastComment({
+  post,
+}: PostCardLastCommentProps) {
   const { data, status } = useInfiniteQuery({
     queryKey: ["comments", post.id],
     queryFn: ({ pageParam }) =>
@@ -34,14 +36,10 @@ export default function PostCardLastComment({ post }: PostCardLastCommentProps) 
   const commentsCount = post._count.comments;
   const hasMoreThanOne = commentsCount > 1;
 
-  const rawType = (post as any).type as string | undefined;
-  const isArticlePost = rawType === "ARTICLE";
-  const isQuotePost = rawType === "QUOTE";
-
   let displayComment: CommentItem | null = comments[0] ?? null;
 
-  // Если ещё нет комментов и это не цитата/статья — показываем кусок текста поста как «коммент»
-  if (!displayComment && !isArticlePost && !isQuotePost && post.content) {
+  // Если ещё нет комментов, но есть текст поста — показываем его как «коммент»
+  if (!displayComment && post.content) {
     displayComment = {
       id: "post-root",
       content: post.content,
@@ -54,7 +52,7 @@ export default function PostCardLastComment({ post }: PostCardLastCommentProps) 
 
   return (
     <div className="flex gap-2">
-      {/* Левая колонка: аватар или заглушка под отступ */}
+      {/* Левая колонка: аватар или лоадер/заглушка */}
       {isLoading ? (
         <div className="flex items-center justify-center h-[30px] w-[30px]">
           <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
@@ -72,7 +70,7 @@ export default function PostCardLastComment({ post }: PostCardLastCommentProps) 
         <div className="h-[30px] w-[30px]" />
       )}
 
-      {/* Правая колонка: текст + нижняя строка «ещё / высказаться» */}
+      {/* Правая колонка: текст + «ещё / высказаться» */}
       <div className="min-w-0 flex-1 text-[11px] leading-[15px]">
         {displayComment && (
           <p className="line-clamp-2 break-all text-muted-foreground">

@@ -6,7 +6,6 @@ import PostCard from "@/components/posts/PostCard";
 import PostsLoadingSkeleton from "@/components/posts/PostsLoadingSkeleton";
 import kyInstance from "@/lib/ky";
 import { PostsPage } from "@/lib/types";
-import { normalizePostType } from "@/lib/postType";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 
@@ -44,16 +43,8 @@ export default function UserVideoPosts({
   const allPosts =
     data?.pages.flatMap((page) => page.posts).filter(Boolean) || [];
 
-  const videoPosts = allPosts.filter((post) => {
-    const hasAttachments = !!(
-      post.attachments && post.attachments.length > 0
-    );
-    const type = normalizePostType(
-      (post as any).type as string | undefined,
-      hasAttachments,
-    );
-    return type === "VIDEO" || type === "CLIP";
-  });
+  // Видео‑посты = клипы
+  const videoPosts = allPosts.filter((post) => post.kind === "CLIP");
 
   const videoPostIds = videoPosts.map((post) => post.id);
   const originUrl =

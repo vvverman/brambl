@@ -1,32 +1,18 @@
 import { PostType } from "@/lib/types";
 
 /**
- * Нормализует тип поста:
- * - "text" -> "ARTICLE"
- * - "photo" или сырой undefined с вложениями -> "PHOTO"
- * - "video" -> "VIDEO"
- * - иначе оставляет исходный enum/строку, если это один из известных типов
+ * Нормализует бизнес-тип поста по полю kind из базы.
+ * Сейчас есть только три варианта: POST, MOMENT, CLIP.
  */
 export function normalizePostType(
-  rawType: string | null | undefined,
-  hasAttachments: boolean,
+  rawKind: string | null | undefined,
 ): PostType {
-  switch (rawType) {
-    case "QUOTE":
-    case "ARTICLE":
-    case "PHOTO":
-    case "VIDEO":
+  switch (rawKind) {
+    case "POST":
     case "MOMENT":
     case "CLIP":
-      return rawType;
-    case "text":
-      return "ARTICLE";
-    case "photo":
-      return "PHOTO";
-    case "video":
-      return "VIDEO";
+      return rawKind;
     default:
-      if (hasAttachments) return "PHOTO";
-      return "ARTICLE";
+      return "POST";
   }
 }

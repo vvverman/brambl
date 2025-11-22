@@ -6,7 +6,6 @@ import PostCard from "@/components/posts/PostCard";
 import PostsLoadingSkeleton from "@/components/posts/PostsLoadingSkeleton";
 import kyInstance from "@/lib/ky";
 import { PostsPage } from "@/lib/types";
-import { normalizePostType } from "@/lib/postType";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 
@@ -44,15 +43,10 @@ export default function UserQuotes({
   const allPosts =
     data?.pages.flatMap((page) => page.posts).filter(Boolean) || [];
 
+  // «Цитаты» = посты без вложений
   const quotePosts = allPosts.filter((post) => {
-    const hasAttachments = !!(
-      post.attachments && post.attachments.length > 0
-    );
-    const type = normalizePostType(
-      (post as any).type as string | undefined,
-      hasAttachments,
-    );
-    return type === "QUOTE";
+    const attachments = post.attachments || [];
+    return post.kind === "POST" && attachments.length === 0;
   });
 
   const quotePostIds = quotePosts.map((post) => post.id);

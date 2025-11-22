@@ -6,7 +6,6 @@ import PostCard from "@/components/posts/PostCard";
 import PostsLoadingSkeleton from "@/components/posts/PostsLoadingSkeleton";
 import kyInstance from "@/lib/ky";
 import { PostsPage } from "@/lib/types";
-import { normalizePostType } from "@/lib/postType";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 
@@ -41,18 +40,10 @@ export default function UserPosts({ userId, loggedInUserId }: UserPostsProps) {
   const allPosts =
     data?.pages.flatMap((page) => page.posts).filter(Boolean) || [];
 
-  const articlePosts = allPosts.filter((post) => {
-    const hasAttachments = !!(
-      post.attachments && post.attachments.length > 0
-    );
-    const type = normalizePostType(
-      (post as any).type as string | undefined,
-      hasAttachments,
-    );
-    return type === "ARTICLE";
-  });
+  // Теперь считаем "постами" всё, что kind === "POST"
+  const postItems = allPosts.filter((post) => post.kind === "POST");
 
-  const articlePostIds = articlePosts.map((post) => post.id);
+  const postIds = postItems.map((post) => post.id);
   const originUrl =
     typeof window !== "undefined"
       ? window.location.pathname + window.location.search
@@ -62,10 +53,10 @@ export default function UserPosts({ userId, loggedInUserId }: UserPostsProps) {
     return <PostsLoadingSkeleton />;
   }
 
-  if (status === "success" && !articlePosts.length && !hasNextPage) {
+  if (status === "success" && !postItems.length && !hasNextPage) {
     return (
       <p className="text-center text-muted-foreground">
-        У пользователя пока нет статей.
+        У пользователя пока нет постов.
       </p>
     );
   }
@@ -83,12 +74,12 @@ export default function UserPosts({ userId, loggedInUserId }: UserPostsProps) {
       onBottomReached={() => hasNextPage && !isFetching && fetchNextPage()}
     >
       <UserMasonryGrid>
-        {articlePosts.map((post) => (
+        {postItems.map((post) => (
           <PostCard
             key={post.id}
             post={post}
-            collectionKey={`user-articles:${userId}`}
-            postIds={articlePostIds}
+            collectionKey={`user-posts:${userId}`}
+            postIds={postIds}
             originUrl={originUrl}
           />
         ))}

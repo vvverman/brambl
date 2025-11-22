@@ -12,7 +12,14 @@ interface Session {
   [key: string]: any;
 }
 
-type BackendPostType = "QUOTE" | "ARTICLE" | "PHOTO" | "VIDEO" | "MOMENT" | "CLIP";
+/**
+ * Тип поста для мастера создания/редактирования.
+ * Теперь только три варианта:
+ * - PHOTO  — обычный пост
+ * - MOMENT — момент (сторис)
+ * - CLIP   — клип (вертикальное видео)
+ */
+type BackendPostType = "PHOTO" | "MOMENT" | "CLIP";
 
 /** Данные поста, которыми можно предварительно заполнить мастер (режим «редактировать») */
 export interface InitialPostData {

@@ -22,60 +22,62 @@ interface PageProps {
 
 // Достаём момент + связанный Post.
 // Если Post ещё не создан (старые моменты), создаём его "лениво" и привязываем.
-const getMomentWithPost = cache(async (momentId: string, loggedInUserId: string) => {
-  const baseMoment = await prisma.moment.findUnique({
-    where: { id: momentId },
-    include: {
-      post: {
-        select: getPostDataSelect(loggedInUserId),
+const getMomentWithPost = cache(
+  async (momentId: string, loggedInUserId: string) => {
+    const baseMoment = await prisma.moment.findUnique({
+      where: { id: momentId },
+      include: {
+        post: {
+          select: getPostDataSelect(loggedInUserId),
+        },
       },
-    },
-  });
+    });
 
-  if (!baseMoment) {
-    notFound();
-  }
+    if (!baseMoment) {
+      notFound();
+    }
 
-  if (baseMoment.post) {
-    return baseMoment;
-  }
+    if (baseMoment.post) {
+      return baseMoment;
+    }
 
-  // Старый момент без связанного Post: создаём Post на лету и привязываем
-  const createdPost = await prisma.post.create({
-    data: {
-      userId: baseMoment.userId,
-      type: "MOMENT", // легаси-поле
-      kind: "MOMENT",
-      format: baseMoment.mediaType === "VIDEO" ? "VIDEO" : "PHOTO",
-      content: (baseMoment.text ?? "").toString(),
-      title: null,
-      aspectRatio: "VERTICAL_9_16",
-      attachments: {
-        create: [
-          {
-            type: baseMoment.mediaType,
-            url: baseMoment.mediaUrl,
-          },
-        ],
+    // Старый момент без связанного Post: создаём Post на лету и привязываем
+    const createdPost = await prisma.post.create({
+      data: {
+        userId: baseMoment.userId,
+        type: "MOMENT", // легаси-поле
+        kind: "MOMENT",
+        format: baseMoment.mediaType === "VIDEO" ? "VIDEO" : "PHOTO",
+        content: (baseMoment.text ?? "").toString(),
+        title: null,
+        aspectRatio: "VERTICAL_9_16",
+        attachments: {
+          create: [
+            {
+              type: baseMoment.mediaType,
+              url: baseMoment.mediaUrl,
+            },
+          ],
+        },
       },
-    },
-    select: getPostDataSelect(loggedInUserId),
-  });
+      select: getPostDataSelect(loggedInUserId),
+    });
 
-  const updatedMoment = await prisma.moment.update({
-    where: { id: momentId },
-    data: {
-      postId: createdPost.id,
-    },
-    include: {
-      post: {
-        select: getPostDataSelect(loggedInUserId),
+    const updatedMoment = await prisma.moment.update({
+      where: { id: momentId },
+      data: {
+        postId: createdPost.id,
       },
-    },
-  });
+      include: {
+        post: {
+          select: getPostDataSelect(loggedInUserId),
+        },
+      },
+    });
 
-  return updatedMoment;
-});
+    return updatedMoment;
+  },
+);
 
 export async function generateMetadata({
   params,
@@ -125,7 +127,6 @@ export default async function Page({ params }: PageProps) {
   });
 
   const similarPosts: any[] = [];
-  const isQuote = post.type === "QUOTE";
 
   return (
     <div className="fixed inset-0 w-full h-full bg-[hsl(var(--background))] flex flex-col">
@@ -136,34 +137,30 @@ export default async function Page({ params }: PageProps) {
       <div className="flex flex-1 w-full h-full">
         {/* Слева: как на странице поста — галерея + мета + masonry */}
         <div className="flex flex-col w-[70%] h-full min-w-0">
-          {!isQuote && (
-            <div
-              className="flex-shrink-0 bg-[hsl(var(--background))] overflow-hidden"
-              style={{ height: "70%", margin: 0, padding: 0 }}
-            >
-              {!!post.attachments.length ? (
-                <PostMediaGallery
-                  attachments={post.attachments}
-                  className="h-full w-full"
-                />
-              ) : (
-                <div className="flex items-center justify-center h-full text-muted-foreground">
-                  No media
-                </div>
-              )}
-            </div>
-          )}
-
-          <div className="w-full bg-[hsl(var(--card))] flex flex-col px-4 flex-1 min-h-0">
-            {!isQuote && (
-              <div className="flex items-center gap-2 text-xs text-muted-foreground font-light leading-tight py-2">
-                <span>{formatRelativeDate(post.createdAt)}</span>
-                <span>·</span>
-                <span>{post.user.displayName}</span>
-                <span>·</span>
-                <span>@{post.user.username}</span>
+          <div
+            className="flex-shrink-0 bg-[hsl(var(--background))] overflow-hidden"
+            style={{ height: "70%", margin: 0, padding: 0 }}
+          >
+            {!!post.attachments.length ? (
+              <PostMediaGallery
+                attachments={post.attachments}
+                className="h-full w-full"
+              />
+            ) : (
+              <div className="flex items-center justify-center h-full text-muted-foreground">
+                No media
               </div>
             )}
+          </div>
+
+          <div className="w-full bg-[hsl(var(--card))] flex flex-col px-4 flex-1 min-h-0">
+            <div className="flex items-center gap-2 text-xs text-muted-foreground font-light leading-tight py-2">
+              <span>{formatRelativeDate(post.createdAt)}</span>
+              <span>·</span>
+              <span>{post.user.displayName}</span>
+              <span>·</span>
+              <span>@{post.user.username}</span>
+            </div>
             <MasonryGrid>
               {similarPosts.length === 0 ? (
                 <p className="text-muted-foreground">

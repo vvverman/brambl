@@ -1,5 +1,10 @@
 export type PostEditorType = "photo" | "moment" | "clip";
-export type BackendPostType = "PHOTO" | "MOMENT" | "CLIP";
+
+export type BackendPostType =
+  | "PHOTO"
+  | "VIDEO"
+  | "MOMENT"
+  | "CLIP";
 
 export function mapPostType(type: PostEditorType): BackendPostType {
   switch (type) {
@@ -15,7 +20,8 @@ export function mapPostType(type: PostEditorType): BackendPostType {
 export function mapBackendTypeToEditorType(type: BackendPostType): PostEditorType {
   switch (type) {
     case "PHOTO":
-      return "photo";
+    case "VIDEO":
+      return "photo"; // в редакторе это просто «пост»
     case "MOMENT":
       return "moment";
     case "CLIP":
@@ -45,7 +51,7 @@ export async function uploadImages(files: File[]): Promise<string[]> {
   return data.urls ?? [];
 }
 
-export async function uploadMomentMedia(file: File): Promise<string> {
+async function uploadMediaToVkCloud(file: File): Promise<string> {
   const formData = new FormData();
   formData.append("files", file);
 
@@ -56,7 +62,7 @@ export async function uploadMomentMedia(file: File): Promise<string> {
 
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    throw new Error(data.error || "Не удалось загрузить медиа для момента");
+    throw new Error(data.error || "Не удалось загрузить медиа");
   }
 
   const data = (await res.json()) as { urls?: string[] };
@@ -65,6 +71,14 @@ export async function uploadMomentMedia(file: File): Promise<string> {
     throw new Error("Сервер не вернул URL медиа");
   }
   return url;
+}
+
+export async function uploadMomentMedia(file: File): Promise<string> {
+  return uploadMediaToVkCloud(file);
+}
+
+export async function uploadPostVideo(file: File): Promise<string> {
+  return uploadMediaToVkCloud(file);
 }
 
 export function getVideoDurationMs(file: File): Promise<number> {

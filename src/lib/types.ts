@@ -1,13 +1,13 @@
 import { Prisma } from "@prisma/client";
 
-/** Тип поста по бизнес-логике (строковый enum поверх Post.type) */
-export type PostType =
-  | "QUOTE"   // Цитата
-  | "ARTICLE" // Статья (бывший «только текст»)
-  | "PHOTO"   // Фото-пост
-  | "VIDEO"   // Видео-пост
-  | "MOMENT"  // Момент (сторис)
-  | "CLIP";   // Клип (вертикальное ограниченное видео)
+/** Бизнес-тип поста по kind: POST / MOMENT / CLIP */
+export type PostKind = "POST" | "MOMENT" | "CLIP";
+
+/**
+ * Легаси-алиас для совместимости с кодом, который импортирует PostType.
+ * Фактически равен PostKind.
+ */
+export type PostType = PostKind;
 
 export function getUserDataSelect(loggedInUserId: string) {
   return {
@@ -46,7 +46,8 @@ export function getPostDataSelect(loggedInUserId: string) {
     title: true,
     createdAt: true,
     aspectRatio: true,
-    type: true,
+    type: true,   // сырое поле из базы, больше не используем в бизнес-логике
+    kind: true,   // новый главный тип: POST / MOMENT / CLIP
     user: { select: getUserDataSelect(loggedInUserId) },
     attachments: true,
     // Категории поста через join-таблицу PostCategory -> Category
@@ -74,13 +75,13 @@ export function getPostDataSelect(loggedInUserId: string) {
   } satisfies Prisma.PostSelect;
 }
 
-// Базовый тип от Prisma (type: string), сверху сужаем до PostType
+// Базовый тип от Prisma (type/kind: string), сверху сужаем kind до PostKind
 type BasePostData = Prisma.PostGetPayload<{
   select: ReturnType<typeof getPostDataSelect>;
 }>;
 
 export type PostData = BasePostData & {
-  type: PostType;
+  kind: PostKind;
 };
 
 export interface PostsPage {

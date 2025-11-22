@@ -6,7 +6,7 @@ import "react-advanced-cropper/dist/style.css";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Slider } from "@/components/ui/slider";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, Play, Pause, Volume2, VolumeX } from "lucide-react";
 import { trimMomentVideo } from "@/lib/ffmpegMoment";
 
 interface FileWithPreview {
@@ -85,6 +85,8 @@ export default function StepMomentEdit({
   const [videoDuration, setVideoDuration] = useState<number | null>(null);
   const [startSec, setStartSec] = useState(0);
   const [endSec, setEndSec] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [isMuted, setIsMuted] = useState(true);
 
   useEffect(() => {
     if (!current || current.type !== "video") return;
@@ -105,6 +107,8 @@ export default function StepMomentEdit({
       setVideoDuration(total);
       setStartSec(initialStart);
       setEndSec(initialEnd);
+      setIsPlaying(false);
+      setIsMuted(true);
     };
 
     const handleError = () => {
@@ -170,6 +174,9 @@ export default function StepMomentEdit({
     if (video && Number.isFinite(time)) {
       try {
         video.currentTime = time;
+        if (isPlaying) {
+          void video.play();
+        }
       } catch {
         // ignore
       }
@@ -187,7 +194,6 @@ export default function StepMomentEdit({
     }
 
     if (e - s > 15) {
-      // ужимаем окно до 15 секунд
       e = s + 15;
       if (e > videoDuration) {
         const shift = e - videoDuration;
@@ -241,6 +247,32 @@ export default function StepMomentEdit({
     }
   }
 
+  function togglePlayPause() {
+    const video = videoRef.current;
+    if (!video) return;
+
+    if (isPlaying) {
+      video.pause();
+      setIsPlaying(false);
+    } else {
+      void video
+        .play()
+        .then(() => setIsPlaying(true))
+        .catch(() => {
+          // autoplay blocking
+        });
+    }
+  }
+
+  function toggleMute() {
+    const video = videoRef.current;
+    const next = !isMuted;
+    if (video) {
+      video.muted = next;
+    }
+    setIsMuted(next);
+  }
+
   if (current.type === "video") {
     const total = videoDuration ?? 0;
     const displayStart = startSec.toFixed(1);
@@ -260,10 +292,33 @@ export default function StepMomentEdit({
               ref={videoRef}
               src={current.preview}
               className="absolute inset-0 h-full w-full object-cover"
-              muted
+              muted={isMuted}
               playsInline
-              controls
             />
+            <div className="absolute right-2 top-2 flex gap-2">
+              <button
+                type="button"
+                onClick={togglePlayPause}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80"
+              >
+                {isPlaying ? (
+                  <Pause className="h-4 w-4" />
+                ) : (
+                  <Play className="h-4 w-4" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={toggleMute}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80"
+              >
+                {isMuted ? (
+                  <VolumeX className="h-4 w-4" />
+                ) : (
+                  <Volume2 className="h-4 w-4" />
+                )}
+              </button>
+            </div>
           </div>
         </Card>
 

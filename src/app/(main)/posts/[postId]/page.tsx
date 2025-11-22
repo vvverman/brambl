@@ -70,7 +70,6 @@ export default async function Page({ params }: PageProps) {
   });
 
   const similarPosts: any[] = [];
-  const isQuote = post.type === "QUOTE";
 
   return (
     <div className="fixed inset-0 w-full h-full bg-[hsl(var(--background))] flex flex-col">
@@ -79,37 +78,32 @@ export default async function Page({ params }: PageProps) {
 
       {/* Контент под меню */}
       <div className="flex flex-1 w-full h-full">
-        {/* Слева: для всех постов кроме цитат — галерея + блок автора + masonry.
-            Для цитат оставляем только masonry, который занимает всю колонку. */}
+        {/* Слева: галерея + блок автора + masonry */}
         <div className="flex flex-col w-[70%] h-full min-w-0">
-          {!isQuote && (
-            <div
-              className="flex-shrink-0 bg-[hsl(var(--background))] overflow-hidden"
-              style={{ height: "70%", margin: 0, padding: 0 }}
-            >
-              {!!post.attachments.length ? (
-                <PostMediaGallery
-                  attachments={post.attachments}
-                  className="h-full w-full"
-                />
-              ) : (
-                <div className="flex items-center justify-center h-full text-muted-foreground">
-                  No media
-                </div>
-              )}
-            </div>
-          )}
-
-          <div className="w-full bg-[hsl(var(--card))] flex flex-col px-4 flex-1 min-h-0">
-            {!isQuote && (
-              <div className="flex items-center gap-2 text-xs text-muted-foreground font-light leading-tight py-2">
-                <span>{formatRelativeDate(post.createdAt)}</span>
-                <span>·</span>
-                <span>{post.user.displayName}</span>
-                <span>·</span>
-                <span>@{post.user.username}</span>
+          <div
+            className="flex-shrink-0 bg-[hsl(var(--background))] overflow-hidden"
+            style={{ height: "70%", margin: 0, padding: 0 }}
+          >
+            {!!post.attachments.length ? (
+              <PostMediaGallery
+                attachments={post.attachments}
+                className="h-full w-full"
+              />
+            ) : (
+              <div className="flex items-center justify-center h-full text-muted-foreground">
+                No media
               </div>
             )}
+          </div>
+
+          <div className="w-full bg-[hsl(var(--card))] flex flex-col px-4 flex-1 min-h-0">
+            <div className="flex items-center gap-2 text-xs text-muted-foreground font-light leading-tight py-2">
+              <span>{formatRelativeDate(post.createdAt)}</span>
+              <span>·</span>
+              <span>{post.user.displayName}</span>
+              <span>·</span>
+              <span>@{post.user.username}</span>
+            </div>
             <MasonryGrid>
               {similarPosts.length === 0 ? (
                 <p className="text-muted-foreground">
