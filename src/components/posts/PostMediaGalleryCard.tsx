@@ -140,21 +140,21 @@ export default function PostMediaGalleryCard({
       <button
         type="button"
         onClick={scrollPrev}
-        className="absolute left-2 top-1/2 z-10 -translate-y-1/2 rounded-full bg-black/70 p-2 text-white opacity-0 transition-all group-hover/card:opacity-100 hover:bg-black"
+        className="absolute left-2 top-1/2 z-10 -translate-y-1/2 rounded-full bg-black/70 p-1 text-white opacity-0 transition-all group-hover/card:opacity-100 hover:bg-black"
         disabled={!emblaApi}
       >
-        <ChevronLeft className="size-6" />
+        <ChevronLeft className="size-3" />
       </button>
       <button
         type="button"
         onClick={scrollNext}
-        className="absolute right-2 top-1/2 z-10 -translate-y-1/2 rounded-full bg-black/70 p-2 text-white opacity-0 transition-all group-hover/card:opacity-100 hover:bg-black"
+        className="absolute right-2 top-1/2 z-10 -translate-y-1/2 rounded-full bg-black/70 p-1 text-white opacity-0 transition-all group-hover/card:opacity-100 hover:bg-black"
         disabled={!emblaApi}
       >
-        <ChevronRight className="size-6" />
+        <ChevronRight className="size-3" />
       </button>
 
-      <div className="absolute right-3 top-3 z-10 rounded bg-black/70 px-1.5 py-0.5 text-xs text-white">
+      <div className="absolute left-3 top-3 z-10 rounded bg-black/70 px-1.5 py-0.5 text-xs text-white">
         {selectedIndex + 1} / {attachments.length}
       </div>
     </div>

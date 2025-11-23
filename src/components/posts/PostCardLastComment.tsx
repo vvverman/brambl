@@ -51,7 +51,7 @@ export default function PostCardLastComment({
   const isLoading = status === "pending" && !displayComment;
 
   return (
-    <div className="flex gap-2">
+    <div className="flex gap-2 mb-3">
       {/* Левая колонка: аватар или лоадер/заглушка */}
       {isLoading ? (
         <div className="flex items-center justify-center h-[30px] w-[30px]">
@@ -77,7 +77,7 @@ export default function PostCardLastComment({
             <UserTooltip user={displayComment.user}>
               <Link
                 href={`/users/${displayComment.user.username}`}
-                className="font-semibold hover:underline"
+                className="font-semibold text-black dark:text-white hover:underline"
                 onClick={(e) => e.stopPropagation()}
               >
                 @{displayComment.user.username}

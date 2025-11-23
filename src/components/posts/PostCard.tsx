@@ -148,12 +148,7 @@ function ClipPreview({
     };
   }, [userPaused]);
 
-  function handleMouseEnter() {
-    const id = clipIdRef.current;
-    if (id == null || userPaused) return;
-    clipController.requestPlay(id);
-  }
-
+  // Hover больше не трогает play/currentTime, чтобы клип не прыгал в начало
   function handleMouseLeave() {
     const video = videoRef.current;
     if (video) {
@@ -195,7 +190,6 @@ function ClipPreview({
     <div
       ref={wrapperRef}
       className="relative w-full overflow-hidden rounded-2xl bg-black"
-      onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
     >
       <div
@@ -224,7 +218,8 @@ function ClipPreview({
         </div>
       )}
 
-      <div className="absolute right-2 top-2 flex gap-2">
+      {/* Кнопки плеера — слева сверху */}
+      <div className="absolute left-2 top-2 flex gap-2">
         <button
           type="button"
           onClick={togglePlayPause}
@@ -299,7 +294,7 @@ export default function PostCard({
         onClick={handleClick}
         role="button"
         tabIndex={0}
-        className="block relative w-full flex flex-col cursor-pointer bg-[hsl(var(--background))] rounded-2xl focus:outline-none focus:ring-2 focus:ring-[hsl(var(--accent))]"
+        className="group block relative w-full flex flex-col cursor-pointer bg-[hsl(var(--background))] rounded-2xl focus:outline-none focus:ring-2 focus:ring-[hsl(var(--accent))]"
         onKeyDown={(e) => {
           if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();
@@ -351,6 +346,20 @@ export default function PostCard({
             </div>
           )}
         </article>
+
+        {/* Кнопка «подписаться» в правом верхнем углу на hover для всех карточек */}
+        <div className="pointer-events-none absolute right-3 top-3 z-20">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              // TODO: здесь можно будет повесить реальный follow-экшен
+            }}
+            className="pointer-events-auto inline-flex items-center justify-center rounded-md bg-[hsl(var(--link))] px-3 py-1 text-xs font-semibold text-white shadow-sm opacity-0 transition-opacity duration-150 group-hover:opacity-100"
+          >
+            подписаться
+          </button>
+        </div>
       </div>
     </PostContextMenu>
   );
