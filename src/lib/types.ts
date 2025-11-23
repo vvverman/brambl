@@ -1,7 +1,7 @@
 import { Prisma } from "@prisma/client";
 
-/** Бизнес-тип поста по kind: POST / MOMENT / CLIP */
-export type PostKind = "POST" | "MOMENT" | "CLIP";
+/** Бизнес-тип поста по kind: POST / MOMENT / CLIP / CIRCLE */
+export type PostKind = "POST" | "MOMENT" | "CLIP" | "CIRCLE";
 
 /**
  * Легаси-алиас для совместимости с кодом, который импортирует PostType.
@@ -42,12 +42,13 @@ export function getPostDataSelect(loggedInUserId: string) {
   return {
     id: true,
     coverUrl: true,
+    circleCrop: true,
     content: true,
     title: true,
     createdAt: true,
     aspectRatio: true,
     type: true,   // сырое поле из базы, больше не используем в бизнес-логике
-    kind: true,   // новый главный тип: POST / MOMENT / CLIP
+    kind: true,   // новый главный тип: POST / MOMENT / CLIP / CIRCLE
     user: { select: getUserDataSelect(loggedInUserId) },
     attachments: true,
     // Категории поста через join-таблицу PostCategory -> Category
@@ -80,8 +81,15 @@ type BasePostData = Prisma.PostGetPayload<{
   select: ReturnType<typeof getPostDataSelect>;
 }>;
 
+export type CircleCrop = {
+  x: number;
+  y: number;
+  scale: number;
+};
+
 export type PostData = BasePostData & {
   kind: PostKind;
+  circleCrop: CircleCrop | null;
 };
 
 export interface PostsPage {

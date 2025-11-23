@@ -16,7 +16,7 @@ export default function EditProfileButton({ user: initialUser }: EditProfileButt
   return (
     <>
       <Button variant="outline" onClick={() => setShowDialog(true)}>
-        Edit profile
+        Изменить
       </Button>
       <EditProfileDialog
         user={user}

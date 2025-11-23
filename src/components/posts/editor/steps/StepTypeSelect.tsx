@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 
-type PostEditorType = "photo" | "moment" | "clip";
+type PostEditorType = "photo" | "moment" | "clip" | "circle";
 
 interface StepTypeSelectProps {
   selected: PostEditorType;
@@ -13,9 +13,13 @@ const TYPES: { key: PostEditorType; label: string }[] = [
   { key: "photo", label: "Фото" },
   { key: "moment", label: "Момент" },
   { key: "clip", label: "Клип" },
+  { key: "circle", label: "Круг" },
 ];
 
-export default function StepTypeSelect({ selected, setSelected }: StepTypeSelectProps) {
+export default function StepTypeSelect({
+  selected,
+  setSelected,
+}: StepTypeSelectProps) {
   return (
     <div className="flex flex-col items-center gap-8 py-8">
       <h2 className="text-2xl font-bold mb-4">Выберите тип контента</h2>

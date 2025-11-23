@@ -110,6 +110,9 @@ model Message {
 model Post {
   coverUrl String?
 
+  // Параметры кругового кропа для kind = CIRCLE (например, { x, y, scale })
+  circleCrop Json?
+
   id      String     @id @default(cuid())
 
   // Надсущность: где живёт контент — лента/момент/клип
@@ -354,6 +357,7 @@ enum PostKind {
   POST    // обычный пост в ленте
   MOMENT  // момент / сторис
   CLIP    // вертикальный клип
+  CIRCLE  // круглый пост
 }
 
 // Формат/оформление контента

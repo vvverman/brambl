@@ -1,10 +1,11 @@
-export type PostEditorType = "photo" | "moment" | "clip";
+export type PostEditorType = "photo" | "moment" | "clip" | "circle";
 
 export type BackendPostType =
   | "PHOTO"
   | "VIDEO"
   | "MOMENT"
-  | "CLIP";
+  | "CLIP"
+  | "CIRCLE";
 
 export function mapPostType(type: PostEditorType): BackendPostType {
   switch (type) {
@@ -14,6 +15,8 @@ export function mapPostType(type: PostEditorType): BackendPostType {
       return "MOMENT";
     case "clip":
       return "CLIP";
+    case "circle":
+      return "CIRCLE";
   }
 }
 
@@ -26,6 +29,8 @@ export function mapBackendTypeToEditorType(type: BackendPostType): PostEditorTyp
       return "moment";
     case "CLIP":
       return "clip";
+    case "CIRCLE":
+      return "circle";
   }
 }
 

@@ -2,7 +2,7 @@ import { PostType } from "@/lib/types";
 
 /**
  * Нормализует бизнес-тип поста по полю kind из базы.
- * Сейчас есть только три варианта: POST, MOMENT, CLIP.
+ * Варианты: POST, MOMENT, CLIP, CIRCLE.
  */
 export function normalizePostType(
   rawKind: string | null | undefined,
@@ -11,6 +11,7 @@ export function normalizePostType(
     case "POST":
     case "MOMENT":
     case "CLIP":
+    case "CIRCLE":
       return rawKind;
     default:
       return "POST";

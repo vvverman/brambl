@@ -11,6 +11,9 @@ import StepCrop from "./steps/StepCrop";
 import StepCategory from "./steps/StepCategory";
 import StepMomentEdit from "./steps/StepMomentEdit";
 import StepClipEdit from "./steps/StepClipEdit";
+import StepCircleCrop, {
+  CircleCrop as UICircleCrop,
+} from "./steps/StepCircleCrop";
 import {
   PostEditorType,
   BackendPostType,
@@ -47,6 +50,9 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
   const [categories, setCategories] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Круговой кроп для kind = CIRCLE
+  const [circleCrop, setCircleCrop] = useState<UICircleCrop | null>(null);
+
   const isEditMode = Boolean(initialPostData?.id);
 
   useEffect(() => {
@@ -60,8 +66,15 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
     setContent(initialPostData.content ?? "");
     setSelectedCategories(initialPostData.categories ?? []);
 
+    // circleCrop из базы, если есть
+    // @ts-expect-error поле приходит из Prisma JSON
+    setCircleCrop((initialPostData as any).circleCrop ?? null);
+
     if (
-      (backendType === "PHOTO" || backendType === "VIDEO" || backendType === "CLIP") &&
+      (backendType === "PHOTO" ||
+        backendType === "VIDEO" ||
+        backendType === "CLIP" ||
+        backendType === "CIRCLE") &&
       initialPostData.attachments?.length
     ) {
       const mapped: FileWithPreview[] = initialPostData.attachments.map((m) => ({
@@ -75,7 +88,12 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
       setAttachments([]);
     }
 
-    if (backendType === "PHOTO" || backendType === "VIDEO" || backendType === "CLIP") {
+    if (
+      backendType === "PHOTO" ||
+      backendType === "VIDEO" ||
+      backendType === "CLIP" ||
+      backendType === "CIRCLE"
+    ) {
       setStep(2);
     } else {
       setStep(4);
@@ -90,10 +108,14 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
     const editorType = mapBackendTypeToEditorType(backendType);
     setPostType(editorType);
 
+    // при создании нового поста круговой кроп по умолчанию пустой
+    setCircleCrop(null);
+
     if (
       backendType === "PHOTO" ||
       backendType === "MOMENT" ||
-      backendType === "CLIP"
+      backendType === "CLIP" ||
+      backendType === "CIRCLE"
     ) {
       setStep(2);
     } else {
@@ -129,7 +151,7 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
       }
     }
 
-    if (postType === "moment" || postType === "clip") {
+    if (postType === "moment" || postType === "clip" || postType === "circle") {
       if (length < 50 || length > 200) {
         alert("Текст должен содержать от 50 до 200 символов");
         return;
@@ -216,6 +238,7 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
         setCroppedFiles([]);
         setSelectedCategories([]);
         setPostType("photo");
+        setCircleCrop(null);
         setStep(1);
       } catch (error) {
         alert(
@@ -229,7 +252,7 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
       return;
     }
 
-    // ===== ОБЩАЯ ПРОВЕРКА КАТЕГОРИЙ ДЛЯ ПОСТОВ/КЛИПОВ =====
+    // ===== ОБЩАЯ ПРОВЕРКА КАТЕГОРИЙ ДЛЯ ПОСТОВ/КЛИПОВ/КРУГОВ =====
 
     if (selectedCategories.length === 0) {
       alert("Выберите хотя бы одну категорию поста");
@@ -320,6 +343,7 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
         setCroppedFiles([]);
         setSelectedCategories([]);
         setPostType("photo");
+        setCircleCrop(null);
         setStep(1);
       } catch (error) {
         alert(
@@ -358,7 +382,7 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
 
       setIsSubmitting(true);
       try {
-        // Видео уже обрезано до 9:16 и максимум 3 минут на шаге StepClipEdit
+        // Видео уже обрезано по длительности на шаге StepClipEdit
         const mediaUrl = await uploadMomentMedia(fileForUpload);
 
         const payload = {
@@ -412,6 +436,7 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
         setCroppedFiles([]);
         setSelectedCategories([]);
         setPostType("photo");
+        setCircleCrop(null);
         setStep(1);
       } catch (error) {
         alert(
@@ -424,11 +449,110 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
 
       return;
     }
+
+    // ===== КРУГ (VIDEO CIRCLE) =====
+    if (postType === "circle") {
+      const filesToUpload = attachments
+        .map((a) => a.file)
+        .filter((f): f is File => Boolean(f));
+
+      if (filesToUpload.length === 0) {
+        alert("Добавьте видео для круга");
+        return;
+      }
+
+      if (filesToUpload.length > 1) {
+        alert("Круг может содержать только одно видео");
+        return;
+      }
+
+      const fileForUpload = filesToUpload[0];
+
+      if (!fileForUpload.type.startsWith("video/")) {
+        alert("Круг должен быть видеофайлом");
+        return;
+      }
+
+      setIsSubmitting(true);
+      try {
+        // Видео обрезано по времени в StepClipEdit, по кругу — в StepCircleCrop (через circleCrop)
+        const mediaUrl = await uploadMomentMedia(fileForUpload);
+
+        const payload = {
+          type: "CIRCLE" as BackendPostType,
+          title: title.trim() || null,
+          content,
+          postCategoryIds: selectedCategories,
+          images: [] as string[],
+          videoUrl: mediaUrl,
+          circleCrop: circleCrop ?? null,
+        };
+
+        const url = isEditMode
+          ? `/api/posts/${initialPostData!.id}`
+          : "/api/posts";
+        const method = isEditMode ? "PATCH" : "POST";
+
+        const response = await fetch(url, {
+          method,
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(payload),
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}));
+          alert(
+            "Ошибка при публикации круга: " +
+              (errorData.error ?? "Неизвестная ошибка"),
+          );
+          setIsSubmitting(false);
+          return;
+        }
+
+        await queryClient.invalidateQueries([
+          "post-feed",
+          "user-posts",
+          userId,
+        ]);
+
+        toast.success(isEditMode ? "Круг обновлён" : "Круг опубликован");
+
+        router.refresh();
+
+        if (onSuccess) onSuccess();
+
+        setTitle("");
+        setContent("");
+        setAttachments([]);
+        setCroppedPreviews([]);
+        setCroppedFiles([]);
+        setSelectedCategories([]);
+        setPostType("photo");
+        setCircleCrop(null);
+        setStep(1);
+      } catch (error) {
+        alert(
+          "Ошибка при публикации круга: " +
+            (error instanceof Error ? error.message : String(error)),
+        );
+      } finally {
+        setIsSubmitting(false);
+      }
+
+      return;
+    }
   };
 
   function handleSelectType(type: PostEditorType) {
     setPostType(type);
-    if (type === "photo" || type === "moment" || type === "clip") {
+    if (
+      type === "photo" ||
+      type === "moment" ||
+      type === "clip" ||
+      type === "circle"
+    ) {
       setStep(2);
     } else {
       setStep(4);
@@ -454,6 +578,9 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
       setStep(3);
     } else if (postType === "clip") {
       setStep(3);
+    } else if (postType === "circle") {
+      // у круга шаг до категорий — круговой кроп
+      setStep(4);
     } else if (!isEditMode) {
       setStep(1);
     }
@@ -465,20 +592,33 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
         <StepTypeSelect selected={postType} setSelected={handleSelectType} />
       )}
 
-      {(postType === "photo" || postType === "moment" || postType === "clip") &&
+      {(postType === "photo" ||
+        postType === "moment" ||
+        postType === "clip" ||
+        postType === "circle") &&
         step === 2 && (
           <StepUpload
             attachments={attachments as any}
             setAttachments={setAttachments as any}
+            postType={postType}
             maxFiles={
-              postType === "moment" || postType === "clip"
+              postType === "moment" || postType === "clip" || postType === "circle"
                 ? 1
                 : 10
             }
-            autoNextOnFirst={postType === "moment"}
-            hideNext={postType === "moment"}
+            autoNextOnFirst={
+              postType === "moment" || postType === "clip" || postType === "circle"
+            }
+            hideNext={
+              postType === "moment" || postType === "clip" || postType === "circle"
+            }
             onNext={() => {
-              setStep(3);
+              // Для клипа и круга после загрузки идём на обрезку по времени (StepClipEdit)
+              if (postType === "clip" || postType === "circle") {
+                setStep(3);
+              } else {
+                setStep(3);
+              }
             }}
             onPrev={isEditMode ? () => setStep(2) : () => setStep(1)}
           />
@@ -507,16 +647,35 @@ export default function PostEditorWizard({ onSuccess }: PostEditorWizardProps) {
         />
       )}
 
-      {postType === "clip" && step === 3 && (
+      {(postType === "clip" || postType === "circle") && step === 3 && (
         <StepClipEdit
           attachments={attachments as any}
           setAttachments={setAttachments as any}
           onPrev={() => setStep(2)}
-          onNext={() => setStep(4)}
+          onNext={() => {
+            if (postType === "circle") {
+              // после обрезки по времени — круговой кроп
+              setStep(4);
+            } else {
+              // клип сразу к категориям
+              setStep(4);
+            }
+          }}
         />
       )}
 
-      {step === 4 && (
+      {postType === "circle" && step === 4 && (
+        <StepCircleCrop
+          attachments={attachments as any}
+          circleCrop={circleCrop}
+          setCircleCrop={setCircleCrop}
+          onPrev={() => setStep(3)}
+          onNext={() => setStep(5)}
+        />
+      )}
+
+      {((postType === "circle" && step === 5) ||
+        (postType !== "circle" && step === 4)) && (
         <StepCategory
           postType={postType}
           title={title}

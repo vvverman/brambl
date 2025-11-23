@@ -2,12 +2,32 @@ import { NextResponse } from "next/server";
 import { validateRequest } from "@/auth";
 import prisma from "@/lib/prisma";
 
-type BackendPostType = "PHOTO" | "MOMENT" | "CLIP";
+type BackendPostType = "PHOTO" | "MOMENT" | "CLIP" | "CIRCLE";
 
-const ALLOWED_TYPES: BackendPostType[] = ["PHOTO", "MOMENT", "CLIP"];
+const ALLOWED_TYPES: BackendPostType[] = ["PHOTO", "MOMENT", "CLIP", "CIRCLE"];
 
 function isValidPostType(type: string): type is BackendPostType {
   return ALLOWED_TYPES.includes(type as BackendPostType);
+}
+
+type CircleCrop = {
+  x: number;
+  y: number;
+  scale: number;
+};
+
+function isValidCircleCrop(value: unknown): value is CircleCrop {
+  if (!value || typeof value !== "object") return false;
+  const v = value as any;
+  return (
+    typeof v.x === "number" &&
+    Number.isFinite(v.x) &&
+    typeof v.y === "number" &&
+    Number.isFinite(v.y) &&
+    typeof v.scale === "number" &&
+    Number.isFinite(v.scale) &&
+    v.scale > 0
+  );
 }
 
 interface PatchContext {
@@ -40,13 +60,22 @@ export async function PATCH(request: Request, { params }: PatchContext) {
     }
 
     const body = await request.json();
-    const { type, content, title, images, postCategoryIds, videoUrl } = body as {
+    const {
+      type,
+      content,
+      title,
+      images,
+      postCategoryIds,
+      videoUrl,
+      circleCrop,
+    } = body as {
       type?: string;
       content?: string;
       title?: string;
       images?: string[];
       postCategoryIds?: string[];
       videoUrl?: string | null;
+      circleCrop?: CircleCrop | null;
     };
 
     if (!type || !isValidPostType(type)) {
@@ -103,8 +132,11 @@ export async function PATCH(request: Request, { params }: PatchContext) {
       .trim();
     const plainLength = plainFromHtml.length;
 
-    // Текст обязателен для моментов и клипов
-    if ((type === "MOMENT" || type === "CLIP") && plainLength === 0) {
+    // Текст обязателен для моментов, клипов и кругов
+    if (
+      (type === "MOMENT" || type === "CLIP" || type === "CIRCLE") &&
+      plainLength === 0
+    ) {
       return NextResponse.json(
         { error: "Content is required for this post type" },
         { status: 400 },
@@ -127,14 +159,30 @@ export async function PATCH(request: Request, { params }: PatchContext) {
       }
     }
 
-    // Клип: одно видео
-    if (type === "CLIP") {
+    // Клип и круг: одно видео
+    if (type === "CLIP" || type === "CIRCLE") {
       if (!videoUrl || typeof videoUrl !== "string") {
         return NextResponse.json(
-          { error: "videoUrl is required for clip posts" },
+          { error: "videoUrl is required for clip and circle posts" },
           { status: 400 },
         );
       }
+    }
+
+    // circleCrop имеет смысл только для CIRCLE
+    let circleCropData: CircleCrop | null = null;
+    if (type === "CIRCLE") {
+      if (circleCrop != null) {
+        if (!isValidCircleCrop(circleCrop)) {
+          return NextResponse.json(
+            { error: "Invalid circleCrop payload" },
+            { status: 400 },
+          );
+        }
+        circleCropData = circleCrop;
+      }
+    } else {
+      circleCropData = null;
     }
 
     let aspectRatio = "VERTICAL_9_16";
@@ -155,7 +203,7 @@ export async function PATCH(request: Request, { params }: PatchContext) {
           url,
         })),
       };
-    } else if (type === "CLIP" && videoUrl) {
+    } else if ((type === "CLIP" || type === "CIRCLE") && videoUrl) {
       attachmentsData = {
         create: [
           {
@@ -171,6 +219,8 @@ export async function PATCH(request: Request, { params }: PatchContext) {
         ? "MOMENT"
         : type === "CLIP"
         ? "CLIP"
+        : type === "CIRCLE"
+        ? "CIRCLE"
         : "POST";
 
     const format = type === "PHOTO" ? "PHOTO" : "VIDEO";
@@ -184,11 +234,12 @@ export async function PATCH(request: Request, { params }: PatchContext) {
       where: { id: postId },
       data: {
         type,      // легаси-поле
-        kind,      // POST / MOMENT / CLIP
+        kind,      // POST / MOMENT / CLIP / CIRCLE
         format,    // PHOTO / VIDEO
         content: rawContent,
         title: titleTrimmed || null,
         aspectRatio,
+        circleCrop: circleCropData,
         ...(attachmentsData ? { attachments: attachmentsData } : {}),
         categories: {
           deleteMany: {},

@@ -109,7 +109,7 @@ export default function DockMenu() {
           </Link>
         </DockItem>
 
-        {/* Плюс (опубликовать) — только "Пост", "Момент" и "Клип" */}
+        {/* Плюс (опубликовать) — "Пост", "Момент", "Клип" и "Круг" */}
         <DockItem className="group aspect-square rounded-full flex items-center justify-center">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -148,6 +148,12 @@ export default function DockMenu() {
                 onClick={() => openDialogForType("CLIP")}
               >
                 Клип
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="justify-center text-center"
+                onClick={() => openDialogForType("CIRCLE")}
+              >
+                Круг
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

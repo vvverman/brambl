@@ -3,10 +3,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import FollowButton from "@/components/FollowButton";
 import FollowerCount from "@/components/FollowerCount";
 import Linkify from "@/components/Linkify";
+import UserAllPosts from "./UserAllPosts";
 import UserPosts from "./UserPosts";
-import UserQuotes from "./UserQuotes";
-import UserMediaPosts from "./UserMediaPosts";
-import UserVideoPosts from "./UserVideoPosts";
 import UserClipPosts from "./UserClipPosts";
 import prisma from "@/lib/prisma";
 import { FollowerInfo, getUserDataSelect, UserData } from "@/lib/types";
@@ -20,6 +18,8 @@ import LogoutButton from "./LogoutButton";
 import Image from "next/image";
 import Link from "next/link";
 import avatarPlaceholder from "@/assets/avatar-placeholder.png";
+import UserProfileMomentsBar from "./UserProfileMomentsBar";
+import { Button } from "@/components/ui/button";
 
 interface PageProps {
   params: Promise<{ username: string }>;
@@ -36,12 +36,19 @@ const getUser = cache(async (username: string, loggedInUserId: string) => {
     select: {
       ...getUserDataSelect(loggedInUserId),
       displayName: true,
+      following: {
+        select: {
+          followingId: true,
+        },
+      },
     },
   });
 
   if (!user) notFound();
 
-  return user as UserData;
+  return user as UserData & {
+    following: { followingId: string }[];
+  };
 });
 
 export async function generateMetadata({
@@ -78,6 +85,12 @@ export default async function Page({ params }: PageProps) {
       ? `${user.avatarUrl}?t=${Date.now()}`
       : (avatarPlaceholder as any);
 
+  const profileMomentsAvatarSrc =
+    user.avatarUrl && user.avatarUrl.length > 0 ? user.avatarUrl : null;
+
+  const profileLabel =
+    user.displayName || user.username || `user-${user.id.slice(0, 4)}`;
+
   return (
     <main className="w-full min-w-0 px-5">
       <div className="grid w-full min-w-0 gap-8 md:grid-cols-[20%_minmax(0,1fr)]">
@@ -86,58 +99,43 @@ export default async function Page({ params }: PageProps) {
         </section>
 
         <section className="min-w-0">
-          {/* Кружок моментов этого профиля над вкладками — ведёт в новый viewer */}
-          <div className="mb-4 flex gap-4">
-            <Link
-              href={`/moments/${user.id}`}
-              className="flex flex-col items-center group focus:outline-none"
-            >
-              <div className="rounded-full p-1 border-2 border-blue-500 group-hover:border-orange-500 transition">
-                <Image
-                  src={avatarSrc}
-                  alt="User moments"
-                  width={64}
-                  height={64}
-                  className="rounded-full w-12 h-12 object-cover"
-                />
-              </div>
-              <span className="mt-1 text-xs text-center">Моменты</span>
-            </Link>
+          {/* Полоса моментов конкретного пользователя над вкладками:
+              отдельный кружок для каждого момента */}
+          <div className="mb-2">
+            <UserProfileMomentsBar
+              userId={user.id}
+              loggedInUserId={loggedInUser.id}
+              avatarSrc={profileMomentsAvatarSrc}
+              displayLabel={profileLabel}
+            />
           </div>
 
-          <Tabs defaultValue="articles">
-            <TabsList className="w-full grid grid-cols-5">
-              <TabsTrigger value="articles">Статьи</TabsTrigger>
-              <TabsTrigger value="quotes">Цитаты</TabsTrigger>
-              <TabsTrigger value="photos">Фото</TabsTrigger>
-              <TabsTrigger value="videos">Видео</TabsTrigger>
-              <TabsTrigger value="clips">Сторис</TabsTrigger>
+          <Tabs defaultValue="all">
+            <TabsList className="w-full grid grid-cols-3">
+              <TabsTrigger value="all">Всё</TabsTrigger>
+              <TabsTrigger value="posts">Посты</TabsTrigger>
+              <TabsTrigger value="clips">Клипы</TabsTrigger>
             </TabsList>
 
-            <TabsContent value="articles" className="mt-4">
+            {/* "Всё": все посты пользователя, КРОМЕ моментов (POST + CLIP) в одной масонри-ленте */}
+            <TabsContent value="all" className="mt-4">
+              <UserAllPosts
+                userId={user.id}
+                loggedInUserId={loggedInUser.id}
+              />
+            </TabsContent>
+
+            {/* "Посты": только обычные посты kind === "POST" */}
+            <TabsContent value="posts" className="mt-4">
               <UserPosts userId={user.id} loggedInUserId={loggedInUser.id} />
             </TabsContent>
 
-            <TabsContent value="quotes" className="mt-4">
-              <UserQuotes userId={user.id} loggedInUserId={loggedInUser.id} />
-            </TabsContent>
-
-            <TabsContent value="photos" className="mt-4">
-              <UserMediaPosts
-                userId={user.id}
-                loggedInUserId={loggedInUser.id}
-              />
-            </TabsContent>
-
-            <TabsContent value="videos" className="mt-4">
-              <UserVideoPosts
-                userId={user.id}
-                loggedInUserId={loggedInUser.id}
-              />
-            </TabsContent>
-
+            {/* "Клипы": только посты типа CLIP */}
             <TabsContent value="clips" className="mt-4">
-              <UserClipPosts userId={user.id} loggedInUserId={loggedInUser.id} />
+              <UserClipPosts
+                userId={user.id}
+                loggedInUserId={loggedInUser.id}
+              />
             </TabsContent>
           </Tabs>
         </section>
@@ -147,7 +145,9 @@ export default async function Page({ params }: PageProps) {
 }
 
 interface UserProfileProps {
-  user: UserData;
+  user: UserData & {
+    following: { followingId: string }[];
+  };
   loggedInUserId: string;
 }
 
@@ -163,6 +163,10 @@ async function UserProfile({ user, loggedInUserId }: UserProfileProps) {
     user.avatarUrl && user.avatarUrl.length > 0
       ? `${user.avatarUrl}?t=${Date.now()}`
       : avatarPlaceholder;
+
+  const followingCount = user.following.length;
+
+  const isOwnProfile = user.id === loggedInUserId;
 
   return (
     <div className="h-fit w-full space-y-5 rounded-2xl bg-transparent p-5 shadow-sm">
@@ -182,22 +186,56 @@ async function UserProfile({ user, loggedInUserId }: UserProfileProps) {
             {user.displayName}
           </h1>
           <div className="text-muted-foreground break-all">@{user.username}</div>
-        </div>
-        <div className="text-sm text-muted-foreground">
-          Member since {formatDate(user.createdAt, "MMM d, yyyy")}
-        </div>
-        <div className="flex flex-wrap items-center gap-3 text-sm">
-          <span>
-            Posts:{" "}
-            <span className="font-semibold">
-              {formatNumber(user._count.posts)}
+
+          <div className="mt-2 flex flex-wrap items-center gap-4 text-sm">
+            <span>
+              Записи:{" "}
+              <span className="font-semibold">
+                {formatNumber(user._count.posts)}
+              </span>
             </span>
-          </span>
-          <FollowerCount userId={user.id} initialState={followerInfo} />
+            <span>
+              Подписчики:{" "}
+              <span className="font-semibold">
+                {formatNumber(user._count.followers)}
+              </span>
+            </span>
+            <span>
+              Подписки:{" "}
+              <span className="font-semibold">
+                {formatNumber(followingCount)}
+              </span>
+            </span>
+          </div>
+
+          {/* Синие кнопки над био для чужих профилей */}
+          {!isOwnProfile && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button size="sm">
+                Сообщение
+              </Button>
+              <Button size="sm">
+                Подписаться
+              </Button>
+            </div>
+          )}
+
+          {user.bio && (
+            <Linkify>
+              <div className="mt-2 overflow-hidden whitespace-pre-line break-words text-sm text-[hsl(var(--foreground))]">
+                {user.bio}
+              </div>
+            </Linkify>
+          )}
+        </div>
+
+        <div className="text-sm text-muted-foreground">
+          Брамблдень: {formatDate(user.createdAt, "dd.MM.yyyy")}
         </div>
       </div>
+
       <div className="flex justify-start gap-2">
-        {user.id === loggedInUserId ? (
+        {isOwnProfile ? (
           <>
             <EditProfileButton user={user} />
             <LogoutButton />
@@ -206,16 +244,6 @@ async function UserProfile({ user, loggedInUserId }: UserProfileProps) {
           <FollowButton userId={user.id} initialState={followerInfo} />
         )}
       </div>
-      {user.bio && (
-        <>
-          <hr />
-          <Linkify>
-            <div className="overflow-hidden whitespace-pre-line break-words text-sm">
-              {user.bio}
-            </div>
-          </Linkify>
-        </>
-      )}
     </div>
   );
 }

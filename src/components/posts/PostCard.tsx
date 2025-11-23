@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { PostData, PostType } from "@/lib/types";
+import { PostData, PostType, CircleCrop } from "@/lib/types";
 import { normalizePostType } from "@/lib/postType";
 import { formatRelativeDate } from "@/lib/utils";
 import Link from "next/link";
@@ -87,9 +87,13 @@ interface PostCardProps {
 function ClipPreview({
   src,
   aspectRatio = "VERTICAL_9_16",
+  shape = "rect",
+  circleCrop,
 }: {
   src: string;
   aspectRatio?: string | null;
+  shape?: "rect" | "circle";
+  circleCrop?: CircleCrop | null;
 }) {
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -98,6 +102,8 @@ function ClipPreview({
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
   const [userPaused, setUserPaused] = useState(false);
+
+  const isCircleShape = shape === "circle";
 
   // Регистрируем клип в глобальном контроллере
   useEffect(() => {
@@ -148,7 +154,6 @@ function ClipPreview({
     };
   }, [userPaused]);
 
-  // Hover больше не трогает play/currentTime, чтобы клип не прыгал в начало
   function handleMouseLeave() {
     const video = videoRef.current;
     if (video) {
@@ -186,28 +191,54 @@ function ClipPreview({
   const vertical =
     aspectRatio === "VERTICAL_9_16" || !aspectRatio || aspectRatio === "";
 
+  const circleVideoStyle =
+    isCircleShape && circleCrop
+      ? {
+          transform: `translate(${circleCrop.x}%, ${circleCrop.y}%) scale(${circleCrop.scale})`,
+          transformOrigin: "center center",
+        }
+      : undefined;
+
   return (
     <div
       ref={wrapperRef}
-      className="relative w-full overflow-hidden rounded-2xl bg-black"
+      className={
+        isCircleShape
+          ? "relative flex w-full items-center justify-center py-4"
+          : "relative w-full overflow-hidden rounded-2xl bg-black"
+      }
       onMouseLeave={handleMouseLeave}
     >
-      <div
-        className={
-          vertical
-            ? "relative w-full pb-[177.78%]" // 9:16
-            : "relative w-full pb-[56.25%]" // 16:9
-        }
-      >
-        <video
-          ref={videoRef}
-          src={src}
-          className="absolute inset-0 h-full w-full object-cover"
-          playsInline
-          loop
-          muted
-        />
-      </div>
+      {isCircleShape ? (
+        <div className="relative h-40 w-40 overflow-hidden rounded-full bg-black">
+          <video
+            ref={videoRef}
+            src={src}
+            className="h-full w-full object-cover"
+            style={circleVideoStyle}
+            playsInline
+            loop
+            muted
+          />
+        </div>
+      ) : (
+        <div
+          className={
+            vertical
+              ? "relative w-full pb-[177.78%]" // 9:16
+              : "relative w-full pb-[56.25%]" // 16:9
+          }
+        >
+          <video
+            ref={videoRef}
+            src={src}
+            className="absolute inset-0 h-full w-full object-cover"
+            playsInline
+            loop
+            muted
+          />
+        </div>
+      )}
 
       {/* Большой матовый PLAY, если клип сейчас на паузе */}
       {!isPlaying && (
@@ -266,12 +297,13 @@ export default function PostCard({
   const isPost = postType === "POST";
   const isMoment = postType === "MOMENT";
   const isClip = postType === "CLIP";
+  const isCircle = postType === "CIRCLE";
 
   const isMediaPost = isPost && hasAttachments;
   const isTextPost = isPost && !hasAttachments;
 
   const clipAttachment =
-    isClip && hasAttachments
+    (isClip || isCircle) && hasAttachments
       ? attachments.find((a) => a.type === "VIDEO")
       : null;
 
@@ -311,10 +343,20 @@ export default function PostCard({
             <ClipPreview
               src={clipAttachment.url}
               aspectRatio={post.aspectRatio}
+              shape="rect"
             />
           )}
 
-          {(isMediaPost || (isClip && clipAttachment)) && (
+          {isCircle && clipAttachment && (
+            <ClipPreview
+              src={clipAttachment.url}
+              aspectRatio={post.aspectRatio}
+              shape="circle"
+              circleCrop={post.circleCrop}
+            />
+          )}
+
+          {(isMediaPost || ((isClip || isCircle) && clipAttachment)) && (
             <div className="w-full px-3 py-2">
               <PostCardLastComment post={post} />
             </div>
@@ -337,14 +379,6 @@ export default function PostCard({
               </div>
             </div>
           )}
-
-          {!isMediaPost && !isTextPost && !isClip && (
-            <div className="w-full px-3 py-4">
-              <p className="text-xs text-muted-foreground">
-                Формат поста пока не поддержан
-              </p>
-            </div>
-          )}
         </article>
 
         {/* Кнопка «подписаться» в правом верхнем углу на hover для всех карточек */}
@@ -355,7 +389,7 @@ export default function PostCard({
               e.stopPropagation();
               // TODO: здесь можно будет повесить реальный follow-экшен
             }}
-            className="pointer-events-auto inline-flex items-center justify-center rounded-md bg-[hsl(var(--link))] px-3 py-1 text-xs font-semibold text-white shadow-sm opacity-0 transition-opacity duration-150 group-hover:opacity-100"
+            className="pointer-events-auto inline-flex items-center justify-center rounded-md bg-[hsl(var(--link))] px-3 py-1 text-xs font-semibold text-white shadow-sm opacity-0 transition-opacity	duration-150 group-hover:opacity-100"
           >
             подписаться
           </button>

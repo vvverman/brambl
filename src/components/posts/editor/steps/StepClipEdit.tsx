@@ -297,12 +297,13 @@ export default function StepClipEdit({
               className="absolute inset-0 h-full w-full object-cover"
               muted={isMuted}
               playsInline
+              autoPlay
             />
             <div className="absolute right-2 top-2 flex gap-2">
               <button
                 type="button"
                 onClick={togglePlayPause}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full bg_black/60 text-white hover:bg-black/80"
               >
                 {isPlaying ? (
                   <Pause className="h-4 w-4" />
@@ -378,7 +379,7 @@ export default function StepClipEdit({
           }}
         />
       </Card>
-      <div className="mt-6 flex justify-between">
+      <div className="mt-6 flex justify_between">
         <Button variant="outline" size="lg" onClick={onPrev}>
           <ChevronLeft className="mr-1 h-5 w-5" />
           Назад

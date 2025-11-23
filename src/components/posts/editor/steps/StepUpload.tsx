@@ -12,15 +12,17 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import type { PostEditorType } from "../postEditorHelpers";
 
 interface StepUploadProps {
   attachments: FileWithPreview[];
   setAttachments: (files: FileWithPreview[]) => void;
   onNext: () => void;
   onPrev: () => void;
-  maxFiles?: number; // если задано, ограничиваем количество файлов
-  autoNextOnFirst?: boolean; // для моментов: сразу переходить дальше после первого файла
-  hideNext?: boolean; // для моментов: не показывать кнопку "Далее"
+  maxFiles?: number;
+  autoNextOnFirst?: boolean;
+  hideNext?: boolean;
+  postType: PostEditorType;
 }
 
 interface FileWithPreview {
@@ -98,6 +100,8 @@ function SortableItem({
             }}
             muted
             playsInline
+            autoPlay
+            loop
           />
         )}
       </CardContent>
@@ -113,14 +117,27 @@ export default function StepUpload({
   maxFiles,
   autoNextOnFirst = false,
   hideNext = false,
+  postType,
 }: StepUploadProps) {
   function onFileChange(event: React.ChangeEvent<HTMLInputElement>) {
     if (!event.target.files) return;
 
-    const incoming = Array.from(event.target.files).filter(
+    let incoming = Array.from(event.target.files).filter(
       (file) =>
         file.type.startsWith("image/") || file.type.startsWith("video/"),
     );
+
+    // Для клипов и кругов разрешаем только видео
+    if (postType === "clip" || postType === "circle") {
+      incoming = incoming.filter((file) => file.type.startsWith("video/"));
+      if (!incoming.length) {
+        alert(
+          postType === "clip"
+            ? "Для клипа можно добавить только видеофайл"
+            : "Для круга можно добавить только видеофайл",
+        );
+      }
+    }
 
     let allowed = incoming;
     if (typeof maxFiles === "number") {
@@ -137,21 +154,27 @@ export default function StepUpload({
         id: url,
         file,
         preview: url,
-        type: file.type.startsWith("video/") ? ("video" as const) : ("image" as const),
+        type: file.type.startsWith("video/")
+          ? ("video" as const)
+          : ("image" as const),
       };
     });
 
-    if (!newFiles.length) return;
+    if (!newFiles.length) {
+      event.target.value = "";
+      return;
+    }
 
     const nextAttachments = [...attachments, ...newFiles];
     setAttachments(nextAttachments);
 
-    // Автопереход после первого файла — для моментов
+    // Автопереход после первого файла:
+    // - для моментов: на StepMomentEdit
+    // - для клипов/кругов: на StepClipEdit (обрезка по длительности)
     if (autoNextOnFirst && nextAttachments.length > 0) {
       onNext();
     }
 
-    // Сбрасываем value, чтобы можно было выбрать тот же файл ещё раз
     event.target.value = "";
   }
 
@@ -188,11 +211,14 @@ export default function StepUpload({
               <input
                 id="upload-input"
                 type="file"
-                // multiple только если либо нет лимита, либо лимит > 1
                 multiple={
                   typeof maxFiles === "number" ? maxFiles > 1 : true
                 }
-                accept="image/*,video/*"
+                accept={
+                  postType === "clip" || postType === "circle"
+                    ? "video/*"
+                    : "image/*,video/*"
+                }
                 onChange={onFileChange}
                 hidden
               />
