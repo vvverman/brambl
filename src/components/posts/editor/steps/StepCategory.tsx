@@ -16,7 +16,7 @@ import { Check, ChevronsUpDown, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 
-type PostEditorType = "photo" | "moment" | "clip";
+type PostEditorType = "photo" | "moment" | "clip" | "circle";
 
 interface StepCategoryProps {
   postType: PostEditorType;
@@ -42,6 +42,7 @@ const LIMITS: Record<
   photo: { min: 50, max: 1000 },
   moment: { min: 50, max: 200 },
   clip: { min: 50, max: 200 },
+  circle: { min: 50, max: 200 },
 };
 
 export default function StepCategory({
@@ -119,7 +120,7 @@ export default function StepCategory({
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Небольшое поле заголовка для фото/клипа, опциональное */}
+      {/* Небольшое поле заголовка для фото/клипа/круга, опциональное */}
       <div className="flex flex-col gap-1">
         <label className="text-sm font-medium">Заголовок (необязательно)</label>
         <Input

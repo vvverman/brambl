@@ -8,4 +8,7 @@ export const s3Client = new S3Client({
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
   },
   forcePathStyle: false,
+  // Важно для VK Object Storage: не навязываем x-amz-sdk-checksum-algorithm / x-amz-checksum-*
+  // иначе presigned PUT может падать с 400 у S3-совместимых провайдеров. [web:733][web:739]
+  requestChecksumCalculation: 'WHEN_REQUIRED',
 });

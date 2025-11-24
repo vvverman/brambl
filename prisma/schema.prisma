@@ -41,8 +41,11 @@ model User {
   updatedAt             DateTime             @default(now()) @updatedAt
   accounts              Account[]
 
+  // связанные профили (личный, дейтинг, мастер, бизнес и т.д.)
+  profiles Profile[]
+
   // любимые категории пользователя
-  favoriteCategories    UserFavoriteCategory[]
+  favoriteCategories UserFavoriteCategory[]
 
   @@map("users")
 }
@@ -57,8 +60,9 @@ model Session {
   updatedAt DateTime @updatedAt
   ipAddress String?
   userAgent String?
-  @@map("sessions")
+
   @@unique([token])
+  @@map("sessions")
 }
 
 model Follow {
@@ -67,6 +71,7 @@ model Follow {
   followingId String
   following   User         @relation("Followers", fields: [followingId], references: [id], onDelete: Cascade)
   status      FollowStatus @default(PENDING)
+
   @@unique([followerId, followingId])
   @@map("follows")
 }
@@ -83,6 +88,7 @@ model Conversation {
   updatedAt DateTime             @default(now()) @updatedAt
   users     ConversationToUser[]
   messages  Message[]
+
   @@map("conversations")
 }
 
@@ -91,6 +97,7 @@ model ConversationToUser {
   conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   userId         String
   user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@id([conversationId, userId])
   @@map("_ConversationToUser")
 }
@@ -104,6 +111,7 @@ model Message {
   sender         User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
   conversationId String
   conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
   @@map("messages")
 }
 
@@ -113,26 +121,26 @@ model Post {
   // Параметры кругового кропа для kind = CIRCLE (например, { x, y, scale })
   circleCrop Json?
 
-  id      String     @id @default(cuid())
+  id String @id @default(cuid())
 
   // Надсущность: где живёт контент — лента/момент/клип
-  kind    PostKind   @default(POST)
+  kind PostKind @default(POST)
 
   // Формат оформления: фото, текст, статья и т.д.
-  format  PostFormat @default(PHOTO)
+  format PostFormat @default(PHOTO)
 
   // ЛЕГАСИ: старое поле, которое сейчас используется в коде (PHOTO/MOMENT/CLIP/...)
-  type    String
+  type String
 
-  content String
-  title   String?        // заголовок статьи (опциональный для старых постов)
-  userId  String
-  user    User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  attachments Media[]
-  likes       Like[]
-  bookmarks   Bookmark[]
-  comments    Comment[]
-  views       PostView[]
+  content             String
+  title               String? // заголовок статьи (опциональный для старых постов)
+  userId              String
+  user                User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  attachments         Media[]
+  likes               Like[]
+  bookmarks           Bookmark[]
+  comments            Comment[]
+  views               PostView[]
   linkedNotifications Notification[]
 
   aspectRatio String @default("VERTICAL_9_16")
@@ -143,7 +151,7 @@ model Post {
   categories PostCategory[]
 
   // связанный момент (если этот пост — момент)
-  moment     Moment?
+  moment Moment?
 
   @@map("posts")
 }
@@ -166,33 +174,33 @@ enum MediaType {
 }
 
 model Moment {
-  id          String       @id @default(cuid())
+  id          String    @id @default(cuid())
   userId      String
-  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   mediaUrl    String
   mediaType   MediaType
   text        String?
   durationMs  Int?
   groupId     String?
   overlayJson Json?
-  createdAt   DateTime     @default(now())
+  createdAt   DateTime  @default(now())
   expiresAt   DateTime?
 
-  views       MomentView[]
+  views MomentView[]
 
   // Ссылка на основной Post, через который живут лайки, комменты, закладки и просмотры
-  postId      String?      @unique
-  post        Post?        @relation(fields: [postId], references: [id], onDelete: Cascade)
+  postId String? @unique
+  post   Post?   @relation(fields: [postId], references: [id], onDelete: Cascade)
 
-  @@map("moments")
   @@index([userId, createdAt])
+  @@map("moments")
 }
 
 model MomentView {
   userId        String
-  user          User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   momentId      String
-  moment        Moment @relation(fields: [momentId], references: [id], onDelete: Cascade)
+  moment        Moment   @relation(fields: [momentId], references: [id], onDelete: Cascade)
   firstViewedAt DateTime @default(now())
 
   @@unique([userId, momentId])
@@ -298,8 +306,8 @@ model Verification {
 }
 
 model Category {
-  id    String  @id @default(cuid())
-  name  String  @unique
+  id   String @id @default(cuid())
+  name String @unique
 
   posts            PostCategory[]
   favoriteForUsers UserFavoriteCategory[]
@@ -321,9 +329,9 @@ model PostCategory {
 
 model PostView {
   postId    String
-  post      Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
   userId    String
-  user      User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
 
   @@unique([postId, userId])
@@ -344,6 +352,140 @@ model UserFavoriteCategory {
   @@map("user_favorite_categories")
 }
 
+////////////////////////////////////////////////////
+// Профили аккаунта и анкеты разных типов
+////////////////////////////////////////////////////
+
+model Profile {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  type            ProfileType
+  businessSubtype BusinessSubtype?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+
+  // специализированные анкеты (1-1)
+  datingProfile    DatingProfile?
+  craftsmanProfile CraftsmanProfile?
+  businessProfile  BusinessProfile?
+
+  @@index([userId, type])
+  @@map("profiles")
+}
+
+model DatingProfile {
+  // 1-1 к Profile
+  profileId String  @id
+  profile   Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  // базовая инфа
+  displayName    String?
+  about          String?
+  city           String?
+  searchRadiusKm Int?
+
+  // возраст
+  age             Int?
+  preferredAgeMin Int?
+  preferredAgeMax Int?
+
+  // параметры и предпочтения
+  gender     String? // можно потом заменить на enum
+  lookingFor String? // кого ищет (строка/таги)
+  goals      String? // цели (строка/таги)
+
+  lifestyle String? // кратко про образ жизни/формат (таги или текст)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+
+  @@map("dating_profiles")
+}
+
+model CraftsmanProfile {
+  // 1-1 к Profile
+  profileId String  @id
+  profile   Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  // основное
+  title       String? // "Сергей, ремонт квартир"
+  category    String? // тип услуг (ремонт, бьюти, репетитор, и т.д.)
+  description String?
+
+  // география и формат работы
+  city        String?
+  workFormat  String? // "offline", "online", "mixed" и т.п.
+  serviceArea String? // зона обслуживания текстом
+
+  // услуги и прайс
+  services String? // краткий список/таги
+  minPrice Int?
+  maxPrice Int?
+  currency String? @default("RUB")
+
+  experienceYears Int?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+
+  @@map("craftsman_profiles")
+}
+
+model BusinessProfile {
+  // 1-1 к Profile
+  profileId String  @id
+  profile   Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  // базовая инфа
+  name        String
+  description String?
+  category    String? // тип бизнеса
+
+  // контакты
+  phone       String?
+  email       String?
+  website     String?
+  instagram   String?
+  vk          String?
+  otherSocial Json?
+
+  // адрес
+  addressLine1 String?
+  addressLine2 String?
+  city         String?
+  postalCode   String?
+  country      String?
+
+  // режим работы и формат
+  workSchedule Json? // структура с часами работы по дням
+  workFormat   String? // offline / online / hybrid
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+
+  @@map("business_profiles")
+}
+
+enum ProfileType {
+  PERSONAL
+  DATING
+  CRAFTSMAN
+  BUSINESS
+}
+
+enum BusinessSubtype {
+  PLACE
+  SHOP
+  COMPANY
+  WORKSHOP
+  OTHER
+}
+
+////////////////////////////////////////////////////
+
 enum AspectRatio {
   VERTICAL_9_16
   HORIZONTAL_4_3
@@ -354,10 +496,10 @@ enum AspectRatio {
 
 // Тип надсущности: где живёт контент
 enum PostKind {
-  POST    // обычный пост в ленте
-  MOMENT  // момент / сторис
-  CLIP    // вертикальный клип
-  CIRCLE  // круглый пост
+  POST // обычный пост в ленте
+  MOMENT // момент / сторис
+  CLIP // вертикальный клип
+  CIRCLE // круглый пост
 }
 
 // Формат/оформление контента

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from "next/navigation";
 import { Dock, DockItem, DockIcon, DockLabel } from '@/components/ui/shadcn-io/dock';
 import {
   Home,
@@ -23,14 +24,40 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { authClient } from "@/auth-client";
+
+type ProfileType = "PERSONAL" | "DATING" | "CRAFTSMAN" | "BUSINESS";
+
+interface CreatedProfileResponse {
+  profile: {
+    id: string;
+    type: ProfileType;
+  };
+}
+
+interface ProfilesResponse {
+  profiles: {
+    id: string;
+    type: ProfileType;
+  }[];
+}
 
 export default function DockMenu() {
   const { user } = useSession();
   const { openDialogForType } = usePostCreation();
   const { theme, setTheme } = useTheme();
+  const router = useRouter();
   const [mounted, setMounted] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [addProfileDialogOpen, setAddProfileDialogOpen] = useState(false);
+  const [isCreatingProfile, setIsCreatingProfile] = useState<ProfileType | null>(null);
 
   useEffect(() => {
     setMounted(true);
@@ -43,6 +70,17 @@ export default function DockMenu() {
     initialData: { unreadCount: 0 },
     refetchInterval: 60 * 1000,
   });
+
+  const { data: profilesData } = useQuery({
+    queryKey: ['profiles-summary'],
+    queryFn: () =>
+      kyInstance.get('/api/profiles').json<ProfilesResponse>(),
+    enabled: !!user,
+  });
+
+  const hasDatingProfile = !!profilesData?.profiles?.some(
+    (p) => p.type === "DATING",
+  );
 
   const toggleTheme = () => setTheme(theme === "dark" ? "light" : "dark");
 
@@ -59,11 +97,70 @@ export default function DockMenu() {
   const profileHref =
     user?.username ? `/@${user.username}` : "/profile";
 
+  const datingProfileHref =
+    user?.username ? `/date/${user.username}` : "/date";
+
   const dockMagnification = profileMenuOpen ? 0 : 80;
   const dockDistance = profileMenuOpen ? 0 : 150;
 
   const focusReset =
     "outline-none focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0";
+
+  async function handleCreateProfile(type: ProfileType) {
+    if (!user || isCreatingProfile) return;
+
+    try {
+      setIsCreatingProfile(type);
+
+      if (type === "DATING") {
+        const res = await kyInstance
+          .post("/api/profiles", {
+            json: {
+              type: "DATING",
+            },
+          })
+          .json<CreatedProfileResponse>();
+
+        setAddProfileDialogOpen(false);
+
+        router.push(`/date/setup/${res.profile.id}`);
+        router.refresh();
+        return;
+      }
+
+      if (type === "CRAFTSMAN") {
+        await kyInstance
+          .post("/api/profiles", {
+            json: {
+              type: "CRAFTSMAN",
+            },
+          })
+          .json<CreatedProfileResponse>();
+
+        setAddProfileDialogOpen(false);
+        return;
+      }
+
+      if (type === "BUSINESS") {
+        await kyInstance
+          .post("/api/profiles", {
+            json: {
+              type: "BUSINESS",
+              businessSubtype: "PLACE",
+              name: "Новый бизнес",
+            },
+          })
+          .json<CreatedProfileResponse>();
+
+        setAddProfileDialogOpen(false);
+        return;
+      }
+    } catch (error) {
+      console.error("Ошибка создания профайла:", error);
+    } finally {
+      setIsCreatingProfile(null);
+    }
+  }
 
   return (
     <div className="hidden sm:block fixed bottom-0 left-1/2 max-w-4xl w-full -translate-x-1/2 px-4 pb-4 z-50">
@@ -212,14 +309,33 @@ export default function DockMenu() {
             >
               <DropdownMenuItem asChild>
                 <Link href={profileHref} className="w-full">
-                  Профиль
+                  Основной профайл
                 </Link>
               </DropdownMenuItem>
+
+              {hasDatingProfile && (
+                <DropdownMenuItem asChild>
+                  <Link href={datingProfileHref} className="w-full">
+                    Профайл для знакомств
+                  </Link>
+                </DropdownMenuItem>
+              )}
 
               <DropdownMenuItem asChild>
                 <Link href="/bookmarks" className="w-full">
                   Избранное
                 </Link>
+              </DropdownMenuItem>
+
+              <DropdownMenuItem
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setProfileMenuOpen(false);
+                  setAddProfileDialogOpen(true);
+                }}
+              >
+                Добавить профайл
               </DropdownMenuItem>
 
               <DropdownMenuItem
@@ -252,6 +368,80 @@ export default function DockMenu() {
           </DropdownMenu>
         </DockItem>
       </Dock>
+
+      {/* Большая всплывашка выбора типа профиля */}
+      <Dialog open={addProfileDialogOpen} onOpenChange={setAddProfileDialogOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Добавить новый профайл</DialogTitle>
+            <DialogDescription>
+              Выбери, в каком формате ты хочешь представиться в Brambl. Каждый тип профайла — это отдельная роль со своей анкетой.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="mt-4 grid gap-4 sm:grid-cols-3">
+            {/* Дейтинг-профайл */}
+            <button
+              type="button"
+              onClick={() => handleCreateProfile("DATING")}
+              disabled={isCreatingProfile === "DATING"}
+              className="flex h-full flex-col items-start justify-between rounded-xl border bg-muted/40 p-4 text-left transition hover:border-primary hover:bg-muted disabled:opacity-60"
+            >
+              <div>
+                <div className="mb-1 text-sm font-semibold">
+                  Профайл для знакомств
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  Отдельная анкета для людей, где можно честно указать, кого и что ты ищешь, не смешивая это с обычной соцсетевой жизнью.
+                </div>
+              </div>
+              <div className="mt-3 text-xs font-medium text-primary">
+                {isCreatingProfile === "DATING" ? "Создаём..." : "Скоро: анкеты, фильтры и матчинг"}
+              </div>
+            </button>
+
+            {/* Профайл мастера */}
+            <button
+              type="button"
+              onClick={() => handleCreateProfile("CRAFTSMAN")}
+              disabled={isCreatingProfile === "CRAFTSMAN"}
+              className="flex h-full flex-col items-start justify-between rounded-xl border bg-muted/40 p-4 text-left transition hover:border-primary hover:bg-muted disabled:opacity-60"
+            >
+              <div>
+                <div className="mb-1 text-sm font-semibold">
+                  Профайл мастера
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  Отдельная карточка для твоих услуг: что делаешь, в каком городе, формат работы и примерные цены.
+                </div>
+              </div>
+              <div className="mt-3 text-xs font-medium text-primary">
+                {isCreatingProfile === "CRAFTSMAN" ? "Создаём..." : "Скоро: заявки, отзывы и расписание"}
+              </div>
+            </button>
+
+            {/* Бизнес-профайл */}
+            <button
+              type="button"
+              onClick={() => handleCreateProfile("BUSINESS")}
+              disabled={isCreatingProfile === "BUSINESS"}
+              className="flex h-full flex-col items-start justify-between rounded-xl border bg-muted/40 p-4 text-left transition hover:border-primary hover:bg-muted disabled:opacity-60"
+            >
+              <div>
+                <div className="mb-1 text-sm font-semibold">
+                  Профайл бизнеса
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  Место, магазин, компания или мастерская — отдельный профайл с адресом, контактами, временем работы и ссылками.
+                </div>
+              </div>
+              <div className="mt-3 text-xs font-medium text-primary">
+                {isCreatingProfile === "BUSINESS" ? "Создаём..." : "Скоро: витрина, акции и команды"}
+              </div>
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

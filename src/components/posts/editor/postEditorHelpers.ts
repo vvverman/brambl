@@ -56,34 +56,65 @@ export async function uploadImages(files: File[]): Promise<string[]> {
   return data.urls ?? [];
 }
 
-async function uploadMediaToVkCloud(file: File): Promise<string> {
-  const formData = new FormData();
-  formData.append("files", file);
-
-  const res = await fetch("/api/uploads/media", {
+/**
+ * Прямая загрузка видео в VK Cloud/S3:
+ * 1) просим бекенд выдать пресайн-URL и публичный URL
+ * 2) делаем PUT файла прямо в бакет
+ * На бекенд уходит только маленький JSON-запрос, само видео идёт сразу в хранилище [web:509][web:531].
+ */
+async function uploadMediaDirectToVkCloud(file: File): Promise<string> {
+  // 1. Получаем пресайн-URL
+  const presignRes = await fetch("/api/uploads/media-presign", {
     method: "POST",
-    body: formData,
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      fileType: file.type,
+      fileName: file.name,
+    }),
   });
 
-  if (!res.ok) {
-    const data = await res.json().catch(() => ({}));
-    throw new Error(data.error || "Не удалось загрузить медиа");
+  if (!presignRes.ok) {
+    const data = await presignRes.json().catch(() => ({}));
+    throw new Error(data.error || "Не удалось получить URL для загрузки медиа");
   }
 
-  const data = (await res.json()) as { urls?: string[] };
-  const url = data.urls?.[0];
-  if (!url) {
-    throw new Error("Сервер не вернул URL медиа");
+  const presignData = (await presignRes.json()) as {
+    uploadUrl: string;
+    publicUrl: string;
+    method?: string;
+    headers?: Record<string, string>;
+  };
+
+  const { uploadUrl, publicUrl, headers } = presignData;
+  if (!uploadUrl || !publicUrl) {
+    throw new Error("Сервер не вернул корректные данные для загрузки медиа");
   }
-  return url;
+
+  // 2. Заливаем файл напрямую в VK Cloud/S3
+  const uploadRes = await fetch(uploadUrl, {
+    method: "PUT",
+    body: file,
+    headers: {
+      "Content-Type": file.type || "application/octet-stream",
+      ...(headers || {}),
+    },
+  });
+
+  if (!uploadRes.ok) {
+    throw new Error("Не удалось загрузить медиа в хранилище");
+  }
+
+  return publicUrl;
 }
 
 export async function uploadMomentMedia(file: File): Promise<string> {
-  return uploadMediaToVkCloud(file);
+  return uploadMediaDirectToVkCloud(file);
 }
 
 export async function uploadPostVideo(file: File): Promise<string> {
-  return uploadMediaToVkCloud(file);
+  return uploadMediaDirectToVkCloud(file);
 }
 
 export function getVideoDurationMs(file: File): Promise<number> {

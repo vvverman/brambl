@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import type { CSSProperties } from "react";
+import Cropper from "react-easy-crop";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
@@ -15,9 +16,9 @@ interface FileWithPreview {
 }
 
 export type CircleCrop = {
-  x: number;     // смещение по X в процентах (translateX)
-  y: number;     // смещение по Y в процентах (translateY)
-  scale: number; // масштаб
+  x: number;     // позиция по X (из react-easy-crop crop.x)
+  y: number;     // позиция по Y (из react-easy-crop crop.y)
+  scale: number; // масштаб (из react-easy-crop zoom)
 };
 
 interface StepCircleCropProps {
@@ -43,17 +44,6 @@ export default function StepCircleCrop({
 }: StepCircleCropProps) {
   const current = attachments[0] ?? null;
 
-  const wrapperRef = useRef<HTMLDivElement | null>(null);
-  const [isDragging, setIsDragging] = useState(false);
-  const dragStartRef = useRef<{ x: number; y: number } | null>(null);
-  const cropStartRef = useRef<CircleCrop | null>(null);
-
-  useEffect(() => {
-    if (!circleCrop) {
-      setCircleCrop(DEFAULT_CROP);
-    }
-  }, [circleCrop, setCircleCrop]);
-
   if (!current || current.type !== "video") {
     return (
       <div className="w-full">
@@ -71,88 +61,62 @@ export default function StepCircleCrop({
     );
   }
 
-  const crop = circleCrop ?? DEFAULT_CROP;
+  // Локальное состояние кроппера: позиция и зум
+  const [crop, setCrop] = useState<{ x: number; y: number }>({
+    x: circleCrop?.x ?? DEFAULT_CROP.x,
+    y: circleCrop?.y ?? DEFAULT_CROP.y,
+  });
 
-  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    if (!wrapperRef.current) return;
-    setIsDragging(true);
-    dragStartRef.current = { x: e.clientX, y: e.clientY };
-    cropStartRef.current = crop;
-    wrapperRef.current.setPointerCapture(e.pointerId);
-  };
-
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isDragging || !wrapperRef.current || !dragStartRef.current || !cropStartRef.current) {
-      return;
-    }
-
-    const rect = wrapperRef.current.getBoundingClientRect();
-    if (rect.width === 0 || rect.height === 0) return;
-
-    const dxPx = e.clientX - dragStartRef.current.x;
-    const dyPx = e.clientY - dragStartRef.current.y;
-
-    const dxPercent = (dxPx / rect.width) * 100;
-    const dyPercent = (dyPx / rect.height) * 100;
-
-    const next: CircleCrop = {
-      x: cropStartRef.current.x + dxPercent,
-      y: cropStartRef.current.y + dyPercent,
-      scale: cropStartRef.current.scale,
-    };
-
-    setCircleCrop(next);
-  };
-
-  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!wrapperRef.current) return;
-    setIsDragging(false);
-    dragStartRef.current = null;
-    cropStartRef.current = null;
-    try {
-      wrapperRef.current.releasePointerCapture(e.pointerId);
-    } catch {
-      // ignore
-    }
-  };
+  const [zoom, setZoom] = useState<number>(
+    circleCrop?.scale ?? DEFAULT_CROP.scale,
+  );
 
   const handleScaleChange = (value: number[]) => {
-    const scale = value[0] ?? 1;
-    setCircleCrop({ ...crop, scale });
+    const nextZoom = value[0] ?? 1;
+    setZoom(nextZoom);
   };
 
-  const videoStyle: CSSProperties = {
-    transform: `translate(${crop.x}%, ${crop.y}%) scale(${crop.scale})`,
-    transformOrigin: "center center",
+  const handleNext = () => {
+    const payload: CircleCrop = {
+      x: crop.x,
+      y: crop.y,
+      scale: zoom,
+    };
+    setCircleCrop(payload);
+    onNext();
   };
 
-  const cursorClass = isDragging ? "cursor-grabbing" : "cursor-grab";
+  const containerStyle: CSSProperties = {
+    position: "relative",
+    width: 256,
+    height: 256,
+  };
 
   return (
     <div className="w-full">
       <h2 className="mb-2 text-2xl font-bold">Круглый кроп видео</h2>
       <p className="mb-4 text-sm text-muted-foreground">
-        Потяни видео внутри круга мышкой, чтобы выбрать нужную область. Масштаб регулируется ползунком.
+        Потяни видео внутри круга мышкой (или пальцем), чтобы выбрать нужную область. Масштаб регулируется ползунком.
       </p>
 
       <Card className="flex w-fit items-center justify-center rounded-xl border border-border bg-[hsl(var(--card))] p-4">
-        <div
-          ref={wrapperRef}
-          className={`relative h-64 w-64 overflow-hidden rounded-full bg-black ${cursorClass} touch-none`}
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUp}
-          onPointerLeave={handlePointerUp}
-        >
-          <video
-            src={current.preview}
-            className="h-full w-full object-cover select-none"
-            style={videoStyle}
-            autoPlay
-            loop
-            muted
-            playsInline
+        <div style={containerStyle}>
+          <Cropper
+            video={current.preview}
+            crop={crop}
+            zoom={zoom}
+            aspect={1}
+            cropShape="round"
+            showGrid={false}
+            onCropChange={setCrop}
+            onZoomChange={setZoom}
+            // Делаем видео автоплейным и беззвучным, чтобы браузер дал autoplay [web:566][web:567]
+            mediaProps={{
+              autoPlay: true,
+              muted: true,
+              loop: true,
+              playsInline: true,
+            }}
           />
         </div>
       </Card>
@@ -161,13 +125,13 @@ export default function StepCircleCrop({
         <div>
           <div className="mb-1 flex justify-between text-xs text-muted-foreground">
             <span>Масштаб</span>
-            <span>{crop.scale.toFixed(2)}×</span>
+            <span>{zoom.toFixed(2)}×</span>
           </div>
           <Slider
             min={0.5}
-            max={2.5}
+            max={3}
             step={0.05}
-            value={[crop.scale]}
+            value={[zoom]}
             onValueChange={handleScaleChange}
           />
         </div>
@@ -178,7 +142,7 @@ export default function StepCircleCrop({
           <ChevronLeft className="mr-1 h-5 w-5" />
           Назад
         </Button>
-        <Button size="lg" onClick={onNext}>
+        <Button size="lg" onClick={handleNext}>
           Далее
         </Button>
       </div>

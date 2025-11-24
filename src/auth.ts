@@ -8,16 +8,16 @@ import prisma from "./lib/prisma";
 async function generateUniqueUsername(baseUsername: string): Promise<string> {
   let username = baseUsername;
   let counter = 0;
-  
+
   while (true) {
     const existing = await prisma.user.findUnique({
       where: { username },
     });
-    
+
     if (!existing) {
       return username;
     }
-    
+
     counter++;
     username = `${baseUsername}${counter}`;
   }
@@ -27,10 +27,31 @@ export const auth = betterAuth({
   database: prismaAdapter(prisma, {
     provider: "postgresql",
   }),
+
+  // Хук БД: после создания пользователя создаём дефолтный PERSONAL-профиль
+  databaseHooks: {
+    user: {
+      create: {
+        after: async (user) => {
+          try {
+            await prisma.profile.create({
+              data: {
+                userId: user.id,
+                type: "PERSONAL",
+              },
+            });
+          } catch (e) {
+            // если профиль уже есть или другая ошибка — не ломаем авторизацию
+          }
+        },
+      },
+    },
+  },
+
   secret: process.env.BETTER_AUTH_SECRET!,
   baseURL: process.env.BETTER_AUTH_URL!,
   trustedOrigins: ["http://localhost:8080"],
-  
+
   user: {
     additionalFields: {
       username: {
@@ -50,7 +71,7 @@ export const auth = betterAuth({
       },
     },
   },
-  
+
   plugins: [
     genericOAuth({
       config: [
@@ -81,9 +102,9 @@ export const auth = betterAuth({
             }
 
             // Новый пользователь — генерируем username
-            const baseUsername = profile.email.split('@')[0];
+            const baseUsername = profile.email.split("@")[0];
             const username = await generateUniqueUsername(baseUsername);
-            
+
             return {
               id: profile.sub,
               email: profile.email,
@@ -103,7 +124,7 @@ export const auth = betterAuth({
 export const validateRequest = cache(async () => {
   const headersList = await headers();
   const cookieHeader = headersList.get("cookie");
-  
+
   if (!cookieHeader) {
     return { user: null, session: null };
   }
@@ -119,7 +140,7 @@ export const validateRequest = cache(async () => {
       return { user: null, session: null };
     }
 
-    // ВАЖНО: перечитываем пользователя из БД, чтобы получить актуальный profileCompleted
+    // перечитываем пользователя из БД, чтобы получить актуальный profileCompleted
     const dbUser = await prisma.user.findUnique({
       where: { id: session.user.id },
       select: {

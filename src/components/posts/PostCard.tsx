@@ -210,7 +210,7 @@ function ClipPreview({
       onMouseLeave={handleMouseLeave}
     >
       {isCircleShape ? (
-        <div className="relative h-40 w-40 overflow-hidden rounded-full bg-black">
+        <div className="relative w-[calc(100%-30px)] aspect-square overflow-hidden rounded-full bg-black">
           <video
             ref={videoRef}
             src={src}
@@ -389,7 +389,7 @@ export default function PostCard({
               e.stopPropagation();
               // TODO: здесь можно будет повесить реальный follow-экшен
             }}
-            className="pointer-events-auto inline-flex items-center justify-center rounded-md bg-[hsl(var(--link))] px-3 py-1 text-xs font-semibold text-white shadow-sm opacity-0 transition-opacity	duration-150 group-hover:opacity-100"
+            className="pointer-events-auto inline-flex items-center justify-center rounded-md bg-[hsl(var(--link))] px-3 py-1 text-xs font-semibold text-white shadow-sm opacity-0 transition-opacity       duration-150 group-hover:opacity-100"
           >
             подписаться
           </button>
